@@ -45,59 +45,63 @@ function wrap(font, text, size, tracking, maxWidth) {
 }
 
 /**
- * Latoo tekstin THREE.Shape-muodoiksi. Origo on ensimmäisen rivin peruslinjan
- * vasemmassa päässä, y kasvaa ylöspäin.
+ * Latoo tekstin riveiksi. Jokaisen rivin muodot ovat omassa koordinaatistossaan:
+ * origo peruslinjan alussa, y ylöspäin. descent = rivin alapidennysten syvyys.
  */
-export function textShapes(font, text, size, opts = {}) {
-  const { tracking = 0, lineHeight = 1.2, maxWidth = 0, align = 'left' } = opts;
-  const lines = wrap(font, text, size, tracking, maxWidth);
-  const shapes = [];
-  let width = 0;
-  lines.forEach((line, i) => {
-    const { placed, width: w } = measure(font, line, size, tracking);
-    width = Math.max(width, w);
-    const ox = align === 'right' ? -w : align === 'center' ? -w / 2 : 0;
-    const oy = -i * size * lineHeight;
+export function layoutText(font, text, size, opts = {}) {
+  const { tracking = 0, maxWidth = 0, align = 'left' } = opts;
+  const scale = size / font.unitsPerEm;
+  const lines = wrap(font, text, size, tracking, maxWidth).map((line) => {
+    const { placed, width } = measure(font, line, size, tracking);
+    const ox = align === 'right' ? -width : align === 'center' ? -width / 2 : 0;
+    const shapes = [];
+    let minY = 0;
     for (const { glyph, x } of placed) {
       const path = glyph.getPath(0, 0, size);
       if (!path.commands.length) continue;
+      minY = Math.min(minY, glyph.getBoundingBox().y1 * scale);
       const sp = new THREE.ShapePath();
       for (const c of path.commands) {
-        if (c.type === 'M') sp.moveTo(ox + x + c.x, oy - c.y);
-        else if (c.type === 'L') sp.lineTo(ox + x + c.x, oy - c.y);
-        else if (c.type === 'Q') sp.quadraticCurveTo(ox + x + c.x1, oy - c.y1, ox + x + c.x, oy - c.y);
-        else if (c.type === 'C') sp.bezierCurveTo(ox + x + c.x1, oy - c.y1, ox + x + c.x2, oy - c.y2, ox + x + c.x, oy - c.y);
+        if (c.type === 'M') sp.moveTo(ox + x + c.x, -c.y);
+        else if (c.type === 'L') sp.lineTo(ox + x + c.x, -c.y);
+        else if (c.type === 'Q') sp.quadraticCurveTo(ox + x + c.x1, -c.y1, ox + x + c.x, -c.y);
+        else if (c.type === 'C') sp.bezierCurveTo(ox + x + c.x1, -c.y1, ox + x + c.x2, -c.y2, ox + x + c.x, -c.y);
       }
       shapes.push(...sp.toShapes(false));
     }
+    return { shapes, width, descent: -minY };
   });
-  return { shapes, width, lines: lines.length, height: lines.length * size * lineHeight };
+  return { lines, width: Math.max(0, ...lines.map((l) => l.width)) };
 }
 
-/** Alustan pintaan "painettu" litteä teksti. */
-export function flatText(font, text, size, material, opts = {}) {
-  const laid = textShapes(font, text, size, opts);
-  const geo = new THREE.ShapeGeometry(laid.shapes, opts.curveSegments ?? 5);
+/** Pintaan "painettu" litteä teksti (makaa xz-tasossa, luettavissa +z-suunnasta). */
+export function flatMesh(shapes, material, curveSegments = 5) {
+  const geo = new THREE.ShapeGeometry(shapes, curveSegments);
   geo.rotateX(-Math.PI / 2);
   const mesh = new THREE.Mesh(geo, material);
   mesh.position.y = 0.012;
   mesh.receiveShadow = true;
-  mesh.userData.laid = laid;
   return mesh;
 }
 
 /** Alustalla makaava pursotettu teksti: ylhäältä katsottuna täysin litteä. */
-export function solidText(font, text, size, material, opts = {}) {
-  const laid = textShapes(font, text, size, opts);
-  const geo = new THREE.ExtrudeGeometry(laid.shapes, {
-    depth: opts.depth ?? 0.6,
-    bevelEnabled: false,
-    curveSegments: opts.curveSegments ?? 10,
-  });
+export function lyingMesh(shapes, material, depth = 0.7) {
+  const geo = new THREE.ExtrudeGeometry(shapes, { depth, bevelEnabled: false, curveSegments: 10 });
   geo.rotateX(-Math.PI / 2);
   const mesh = new THREE.Mesh(geo, material);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  mesh.userData.laid = laid;
+  mesh.castShadow = mesh.receiveShadow = true;
+  return mesh;
+}
+
+/**
+ * Pystyssä seisova teksti: etupinta tasossa z = 0 kohti +z:aa, paksuus taaksepäin.
+ * stretch venyttää korkeutta, jotta alaviistoon katsova kamera näkee oikeat mittasuhteet.
+ */
+export function standingMesh(shapes, material, depth, stretch = 1, curveSegments = 8) {
+  const geo = new THREE.ExtrudeGeometry(shapes, { depth, bevelEnabled: false, curveSegments });
+  geo.translate(0, 0, -depth);
+  geo.scale(1, stretch, 1);
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.castShadow = mesh.receiveShadow = true;
   return mesh;
 }

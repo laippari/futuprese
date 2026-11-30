@@ -12,10 +12,11 @@ export const fonts = {
 };
 
 export const colors = {
-  mat: 0x17402f, // metsänvihreä
+  mat: 0x1a4634, // metsänvihreä
   matLine: 0xeaf2ea, // ruudukon painoväri
   table: 0xe6e2d9, // pöytä alustan alla
   ink: 0xf5f2ea, // otsikot
+  inkSide: 0x7d9a89, // pursotettujen kirjainten sivut
   inkSoft: 0xd3ddd3, // ingressi
   inkMuted: 0x9fb5a6, // leipäteksti, merkinnät
   accent: 0xf0b44c, // messinginkeltainen korostus
@@ -23,9 +24,6 @@ export const colors = {
 
 export const layout = {
   slide: { w: 32, h: 18 }, // 16:9
-  cell: { w: 40, h: 25 }, // yhden slaidin varaama alue alustalla
-  slideOffset: { x: 4, y: 3 }, // slaidin paikka solun sisällä
   margin: 3, // alustan reunus ruudukon ulkopuolella
-  cols: 3,
   matThickness: 0.3,
 };

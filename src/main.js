@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { colors, fonts, layout } from './theme.js';
-import { loadFont, flatText, solidText } from './text.js';
+import { loadFont, layoutText, flatMesh, lyingMesh, standingMesh } from './text.js';
 import { createMat } from './mat.js';
+import { createProps } from './props.js';
 import { slides } from './slides.js';
 
+const { degToRad, lerp, clamp, smoothstep } = THREE.MathUtils;
 const canvas = document.getElementById('stage');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -13,31 +15,42 @@ renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(colors.table);
 
-// ── Mitat ───────────────────────────────────────────────────────────────
-const { slide, cell, slideOffset, margin, cols, matThickness } = layout;
-const rows = Math.max(2, Math.ceil(slides.length / cols));
-const innerW = cols * cell.w;
-const innerD = rows * cell.h;
-const matW = innerW + margin * 2;
-const matD = innerD + margin * 2;
-const left = -matW / 2 + margin; // ruudukon vasen yläkulma
-const top = -matD / 2 + margin;
+// ── Geometria ───────────────────────────────────────────────────────────
+// Otsikkoslaidi makaa alustan keskellä. Muut slaidit seisovat pystyssä kehällä
+// keskipisteen ympärillä, joten slaidin vaihto on alustan pyörähdys.
+const { slide, margin, matThickness } = layout;
+const PITCH = degToRad(30); // lavanäkymässä kamera katsoo 30° alaviistoon
+const STAGE_TILT = Math.PI / 2 - PITCH;
+const SIN = Math.sin(PITCH), STRETCH = 1 / Math.cos(PITCH);
+
+const modeOf = (s, i) => s.mode ?? (i === 0 ? 'flat' : 'stage');
+const stageCount = slides.filter((s, i) => modeOf(s, i) === 'stage').length;
+const STEP = (Math.PI * 2) / Math.max(4, stageCount);
+const RING = Math.max(40, Math.ceil(27 / Math.sin(STEP / 2) / 5) * 5);
+const inner = Math.ceil((RING + 25) / 5) * 10;
+const matSize = inner + margin * 2;
+const edge = -inner / 2; // ruudukon vasen yläkulma
+
+let k = 0;
+const info = slides.map((s, i) => {
+  if (modeOf(s, i) === 'flat') return { mode: 'flat', pose: { x: 0, z: 0, tilt: 0, azi: 0, zoom: 1 } };
+  const azi = k++ * STEP;
+  return {
+    mode: 'stage',
+    pose: { x: RING * Math.sin(azi), z: RING * Math.cos(azi), tilt: STAGE_TILT, azi, zoom: 1, ring: true },
+  };
+});
 
 // ── Valot ───────────────────────────────────────────────────────────────
-// Summa on viritetty niin, että ylöspäin osoittava pinta toistuu omalla värillään.
+// Valo kiertää kameran mukana kuin studiossa: alusta pyörii, valaistus pysyy.
 scene.add(new THREE.AmbientLight(0xffffff, 1.3));
-const key = new THREE.DirectionalLight(0xffffff, 2.3);
-const lightDir = new THREE.Vector3(-0.6, 1, -0.42).normalize();
-key.position.copy(lightDir).multiplyScalar(200);
+const key = new THREE.DirectionalLight(0xffffff, 2.35);
 key.castShadow = true;
 key.shadow.mapSize.set(4096, 4096);
-const sc = key.shadow.camera;
-const ext = Math.max(matW, matD) / 2 + 12;
-sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext;
-sc.near = 1; sc.far = 500;
+key.shadow.camera.near = 1;
+key.shadow.camera.far = 700;
 key.shadow.bias = -0.0004;
-key.shadow.normalBias = 0.03;
-key.shadow.radius = 3;
+key.shadow.normalBias = 0.02;
 key.shadow.intensity = 0;
 scene.add(key, key.target);
 
@@ -50,12 +63,8 @@ table.rotation.x = -Math.PI / 2;
 table.position.y = -matThickness;
 table.receiveShadow = true;
 scene.add(table);
-
 scene.add(
-  createMat({
-    width: matW, depth: matD, thickness: matThickness, margin,
-    color: colors.mat, lineColor: colors.matLine,
-  })
+  createMat({ width: matSize, depth: matSize, thickness: matThickness, margin, color: colors.mat, lineColor: colors.matLine })
 );
 
 // ── Kamera (ortografinen) ───────────────────────────────────────────────
@@ -75,7 +84,7 @@ function resize() {
   camera.updateProjectionMatrix();
 }
 
-const back = new THREE.Vector3();
+const back = new THREE.Vector3(), ldir = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 function applyPose(p) {
   // tilt 0 = suoraan ylhäältä, jolloin kaikki näyttää 2D:ltä
   camera.rotation.set(-(Math.PI / 2 - p.tilt), p.azi, 0);
@@ -83,63 +92,61 @@ function applyPose(p) {
   camera.position.set(p.x, 0, p.z).addScaledVector(back, CAM_DIST);
   camera.zoom = p.zoom;
   camera.updateProjectionMatrix();
-  key.shadow.intensity = 0.6 * THREE.MathUtils.smoothstep(p.tilt, 0.01, 0.3);
+
+  // Ylhäältä katsottaessa valo tulee takavasemmalta, lavanäkymässä etuvasemmalta,
+  // jotta pystytekstin etupinta on kirkkain.
+  const s = smoothstep(p.tilt, 0.05, 1.0);
+  ldir.set(lerp(-0.6, -0.45, s), lerp(1, 0.75, s), lerp(-0.42, 1, s)).normalize().applyAxisAngle(UP, p.azi);
+  key.position.set(p.x, 0, p.z).addScaledVector(ldir, 300);
+  key.target.position.set(p.x, 0, p.z);
+  key.target.updateMatrixWorld();
+  const ext = clamp(30 / p.zoom, 30, 120);
+  const sc = key.shadow.camera;
+  sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext;
+  sc.updateProjectionMatrix();
+  key.shadow.intensity = 0.6 * smoothstep(p.tilt, 0.01, 0.3);
 }
 
-const slideOrigin = (i) => ({
-  x: left + (i % cols) * cell.w + slideOffset.x,
-  z: top + Math.floor(i / cols) * cell.h + slideOffset.y,
-});
-const slidePose = (i) => {
-  const o = slideOrigin(i);
-  return { x: o.x + slide.w / 2, z: o.z + slide.h / 2, tilt: 0, azi: 0, zoom: 1 };
-};
 const overviewPose = () => ({
-  x: 0, z: 0, tilt: THREE.MathUtils.degToRad(52), azi: THREE.MathUtils.degToRad(-30),
-  zoom: Math.min(viewW / (matW * 1.2), viewH / (matD * 1.15)),
+  x: 0, z: 0, tilt: degToRad(52), azi: (pose?.azi ?? 0) - degToRad(30),
+  zoom: Math.min(viewW, viewH * 1.6) / (matSize * 1.5),
 });
 
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-const lerp = THREE.MathUtils.lerp;
 
-/** Asento matkalla a → b. arc nostaa kameran vinoon kesken siirtymän. */
-function poseBetween(a, b, t, arc) {
-  const p = ease(t);
-  const pose = {
+/** Asento matkalla a → b. Kehällä olevien slaidien väli kuljetaan kaarta pitkin. */
+function poseBetween(a, b, t, arc = true) {
+  const p = ease(t), bell = Math.sin(Math.PI * p);
+  if (a.ring && b.ring) {
+    const azi = lerp(a.azi, b.azi, p);
+    return {
+      x: RING * Math.sin(azi), z: RING * Math.cos(azi), azi,
+      tilt: STAGE_TILT - degToRad(9) * bell, zoom: 1 - 0.24 * bell,
+    };
+  }
+  return {
     x: lerp(a.x, b.x, p), z: lerp(a.z, b.z, p),
     tilt: lerp(a.tilt, b.tilt, p), azi: lerp(a.azi, b.azi, p),
-    zoom: lerp(a.zoom, b.zoom, p),
+    zoom: lerp(a.zoom, b.zoom, p) * (arc ? 1 - 0.2 * bell : 1),
   };
-  if (arc) {
-    const bell = Math.sin(Math.PI * p);
-    const dist = Math.hypot(b.x - a.x, b.z - a.z);
-    const dir = b.x - a.x >= 0 ? 1 : -1;
-    pose.tilt += THREE.MathUtils.degToRad(50) * bell;
-    pose.azi += THREE.MathUtils.degToRad(-22) * dir * bell;
-    pose.zoom *= 1 - THREE.MathUtils.clamp(dist / 130, 0.3, 0.55) * bell;
-  }
-  return pose;
 }
 
 // ── Tila ja navigointi ──────────────────────────────────────────────────
-let current = 0;
-let overview = false;
-let pose = null;
-let anim = null;
+let current = 0, overview = false, pose = null, anim = null;
 
-function animateTo(target, { arc = false, duration = 1.7 } = {}) {
+function animateTo(target, { arc = true, duration = 1.8 } = {}) {
   anim = { from: { ...pose }, to: target, arc, duration, start: performance.now() };
 }
 function go(i) {
-  i = THREE.MathUtils.clamp(i, 0, slides.length - 1);
+  i = clamp(i, 0, slides.length - 1);
   if (i === current && !overview) return;
   const wasOverview = overview;
   current = i; overview = false;
-  animateTo(slidePose(i), { arc: !wasOverview, duration: wasOverview ? 1.3 : 1.7 });
+  animateTo(info[i].pose, { arc: !wasOverview, duration: wasOverview ? 1.4 : pose.ring && info[i].pose.ring ? 1.8 : 2.1 });
 }
 function toggleOverview() {
   overview = !overview;
-  animateTo(overview ? overviewPose() : slidePose(current), { duration: 1.3 });
+  animateTo(overview ? overviewPose() : info[current].pose, { arc: false, duration: 1.4 });
 }
 
 window.addEventListener('keydown', (e) => {
@@ -172,62 +179,84 @@ async function build() {
     [fonts.heading, fonts.body, fonts.bodyMedium, fonts.bodySemi].map(loadFont)
   );
   const std = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...extra });
-  const mInk = std(colors.ink, { roughness: 0.75 });
+  // Pursotetuissa kirjaimissa etupinta ja sivut ovat eri sävyä, jotta muoto piirtyy selvästi.
+  const mInk = [std(colors.ink, { roughness: 0.75 }), std(colors.inkSide)];
   const mSoft = std(colors.inkSoft);
   const mMuted = std(colors.inkMuted);
   const mAccent = std(colors.accent);
   const mPrint = std(new THREE.Color(colors.mat).lerp(new THREE.Color(colors.matLine), 0.6));
 
+  const props = createProps({ font: fMedium });
+
   // Alustan omat merkinnät: asteikon numerot ja mittatieto
-  for (let k = 0; k <= innerW; k += 5) {
-    const n = flatText(fMedium, String(k), 0.5, mPrint, { align: 'center' });
-    n.position.set(left + k, n.position.y, top - 0.85);
-    scene.add(n);
+  const print = (font, text, size, x, z, opts) => {
+    const m = flatMesh(layoutText(font, text, size, opts).lines[0].shapes, mPrint);
+    m.position.x = x; m.position.z = z;
+    scene.add(m);
+  };
+  for (let n = 0; n <= inner; n += 5) {
+    print(fMedium, String(n), 0.5, edge + n, edge - 0.85, { align: 'center' });
+    if (n) print(fMedium, String(n), 0.5, edge - 0.8, edge + n + 0.18, { align: 'right' });
   }
-  for (let k = 5; k <= innerD; k += 5) {
-    const n = flatText(fMedium, String(k), 0.5, mPrint, { align: 'right' });
-    n.position.set(left - 0.8, n.position.y, top + k + 0.18);
-    scene.add(n);
-  }
-  const spec = flatText(fSemi, `${innerW * 10} × ${innerD * 10} MM  ·  RUUTU 10 MM`, 0.42, mPrint, { tracking: 0.12 });
-  spec.position.set(left, spec.position.y, top + innerD + 1.55);
-  scene.add(spec);
+  print(fSemi, `${inner * 10} × ${inner * 10} MM  ·  RUUTU 10 MM`, 0.42, edge, edge + inner + 1.55, { tracking: 0.12 });
 
+  const deckTitle = slides[0].title.replace('\n', ' ');
   slides.forEach((s, i) => {
+    const stage = info[i].mode === 'stage';
     const g = new THREE.Group();
-    const o = slideOrigin(i);
-    g.position.set(o.x, 0, o.z);
+    if (stage) { g.position.set(info[i].pose.x, 0, info[i].pose.z); g.rotation.y = info[i].pose.azi; }
+    else g.position.set(-slide.w / 2, 0, -slide.h / 2);
+    scene.add(g);
+
+    // Asettaa tekstilohkon slaidin ruutukoordinaatteihin (X, Y = 1. rivin peruslinja).
+    // Lavalla jokainen rivi seisoo omalla syvyydellään, jolloin kamerasta katsottuna
+    // rivit asettuvat allekkain kuin tavallisella slaidilla.
+    const block = (font, text, size, X, Y, material, o = {}) => {
+      const { lines } = layoutText(font, text, size, o);
+      lines.forEach((line, n) => {
+        const y = Y + n * size * (o.lineHeight ?? 1.2);
+        let mesh;
+        if (stage) {
+          mesh = standingMesh(line.shapes, material, o.depth ?? 0.1, STRETCH, o.solid ? 10 : 5);
+          mesh.position.set(X - slide.w / 2, line.descent * STRETCH, (y - slide.h / 2 + line.descent) / SIN);
+        } else {
+          mesh = o.solid ? lyingMesh(line.shapes, material, 0.7) : flatMesh(line.shapes, material);
+          mesh.position.x = X; mesh.position.z = y;
+        }
+        g.add(mesh);
+      });
+      return Y + (lines.length - 1) * size * (o.lineHeight ?? 1.2);
+    };
+
     const X = 2;
-    const put = (mesh, x, z) => { mesh.position.x = x; mesh.position.z = z; g.add(mesh); return mesh.userData.laid; };
-
-    put(flatText(fSemi, s.kicker.toUpperCase(), 0.5, mAccent, { tracking: 0.14 }), X, 2.0);
-
+    block(fSemi, s.kicker.toUpperCase(), 0.5, X, 2.0, mAccent, { tracking: 0.14, depth: 0.08 });
     const size = s.titleSize ?? 3.2;
-    const lh = 0.98;
-    let z = 3.2 + size * 0.72;
-    const t = put(solidText(fHeading, s.title, size, mInk, { tracking: -0.022, lineHeight: lh, depth: 0.7 }), X, z);
-    z += (t.lines - 1) * size * lh;
-
-    if (s.ingress) {
-      z += 1.9;
-      const r = put(flatText(fMedium, s.ingress, 0.95, mSoft, { lineHeight: 1.32, maxWidth: 21, tracking: -0.005 }), X, z);
-      z += (r.lines - 1) * 0.95 * 1.32;
-    }
-    if (s.body) {
-      z += 1.45;
-      put(flatText(fBody, s.body, 0.6, mMuted, { lineHeight: 1.55, maxWidth: 18 }), X, z);
-    }
+    let y = block(fHeading, s.title, size, X, 3.2 + size * 0.72, mInk, {
+      tracking: -0.022, lineHeight: stage ? 1.04 : 0.98, solid: true, depth: 0.8,
+    });
+    if (s.ingress) y = block(fMedium, s.ingress, 0.95, X, y + 1.9, mSoft, { lineHeight: 1.32, maxWidth: s.ingressWidth ?? 21, tracking: -0.005, depth: 0.14 });
+    if (s.body) block(fBody, s.body, 0.6, X, y + 1.45, mMuted, { lineHeight: 1.55, maxWidth: 18, depth: 0.09 });
 
     const num = `${String(i + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
-    put(flatText(fMedium, num, 0.45, mMuted, { tracking: 0.06 }), X, 16.6);
-    put(flatText(fMedium, slides[0].title.replace('\n', ' '), 0.45, mMuted, { align: 'right', tracking: 0.02 }), slide.w - X, 16.6);
-    scene.add(g);
+    block(fMedium, num, 0.45, X, 16.6, mMuted, { tracking: 0.06, depth: 0.07 });
+    block(fMedium, deckTitle, 0.45, slide.w - X, 16.6, mMuted, { align: 'right', tracking: 0.02, depth: 0.07 });
+
+    for (const { type, at, rot = 0, ...opts } of s.props ?? []) {
+      const obj = props[type](opts);
+      if (stage) obj.position.set(at[0] - slide.w / 2, 0, (at[1] - slide.h / 2) / SIN);
+      else obj.position.set(at[0], 0, at[1]);
+      obj.rotation.y = degToRad(rot);
+      g.add(obj);
+    }
   });
 }
 
 resize();
-window.addEventListener('resize', () => { resize(); if (!anim) { pose = overview ? overviewPose() : slidePose(current); applyPose(pose); } });
-pose = slidePose(0);
+window.addEventListener('resize', () => {
+  resize();
+  if (!anim) { pose = overview ? overviewPose() : { ...info[current].pose }; applyPose(pose); }
+});
+pose = { ...info[0].pose };
 applyPose(pose);
 build().then(() => {
   requestAnimationFrame(frame);
@@ -236,7 +265,7 @@ build().then(() => {
   // Kehitystä ja kuvakaappauksia varten
   window.deck = {
     go, toggleOverview,
-    freeze(a, b, t) { anim = null; pose = poseBetween(slidePose(a), slidePose(b), t, true); applyPose(pose); },
+    freeze(a, b, t) { anim = null; current = t >= 1 ? b : a; pose = t >= 1 ? { ...info[b].pose } : poseBetween(info[a].pose, info[b].pose, t); applyPose(pose); },
     ready: true,
   };
 });
