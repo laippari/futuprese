@@ -1,20 +1,22 @@
 # Prese
 
-3D-esitys metsänvihreän leikkuualustan päällä. Kamera on ortografinen.
+3D-esitys metsänvihreän leikkuualustan päällä.
 
-- Otsikkoslaidi makaa alustan keskellä ja kamera katsoo suoraan ylhäältä, joten se näyttää
-  tavalliselta 2D-slaidilta.
-- Muut slaidit seisovat pystyssä alustan reunoilla yhdessä pystytasossa. Kamera katsoo niitä
-  lähes vaakasuoraan, joten alusta jää pöydäksi ruudun alareunaan ja rekvisiitta lepää sen päällä.
+- Otsikkoslaidi makaa alustan keskellä ja sitä katsotaan suoraan ylhäältä lähes ortografisesti,
+  joten se näyttää tavalliselta 2D-slaidilta.
+- Ensimmäisessä siirtymässä kuvakulma avautuu perspektiiviksi ja kamera laskeutuu pöydän tasolle.
+- Muut slaidit seisovat alustan reunoilla tummassa studiossa. Alusta on pöytänä ruudun
+  alareunassa ja rekvisiitta lepää sen päällä.
+- Teksti on kolmiulotteista, mutta lepoasennossa aina kohtisuorassa katsojaan nähden, joten se
+  näyttää litteältä ja pysyy helposti luettavana.
 - Slaidin vaihto on alustan neljänneskierros.
-- Rekvisiitta (lyijykynä, terotin, lastut, viivotin) on mallinnettu oikeassa mittakaavassa.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Näppäimet: `→` / välilyönti seuraava, `←` edellinen, `O` yleiskuva, `B` vaalea/tumma tausta, `F` koko ruutu.
+Näppäimet: `→` / välilyönti seuraava, `←` edellinen, `O` yleiskuva, `F` koko ruutu.
 
 - `src/slides.js` – slaidien sisältö
 - `src/theme.js` – fontit, värit ja mitat (1 yksikkö = 1 cm)

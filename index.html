@@ -7,6 +7,11 @@
     <style>
       html, body { margin: 0; height: 100%; background: #17402f; overflow: hidden; }
       canvas { display: block; width: 100%; height: 100%; outline: none; }
+      /* Studiokuvan reunojen tummuminen; voimakkuus seuraa kameran kallistusta. */
+      #vignette {
+        position: fixed; inset: 0; pointer-events: none; opacity: 0;
+        background: radial-gradient(ellipse at 50% 46%, transparent 52%, rgba(0, 0, 0, 0.42) 100%);
+      }
       #hint {
         position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%);
         font: 500 12px/1 system-ui, sans-serif; letter-spacing: 0.06em; white-space: nowrap;
@@ -18,7 +23,8 @@
   </head>
   <body>
     <canvas id="stage" tabindex="0"></canvas>
-    <div id="hint">→ seuraava &nbsp;·&nbsp; ← edellinen &nbsp;·&nbsp; O yleiskuva &nbsp;·&nbsp; B tausta &nbsp;·&nbsp; F koko ruutu</div>
+    <div id="vignette"></div>
+    <div id="hint">→ seuraava &nbsp;·&nbsp; ← edellinen &nbsp;·&nbsp; O yleiskuva &nbsp;·&nbsp; F koko ruutu</div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { colors, backdrops, fonts, layout } from './theme.js';
+import { colors, studio, fonts, layout } from './theme.js';
 import { loadFont, layoutText, flatMesh, lyingMesh, standingMesh } from './text.js';
 import { createMat } from './mat.js';
 import { createProps } from './props.js';
@@ -13,21 +13,25 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(backdrops.light.table);
+// Tausta on sama sävy, johon lattia hiipuu kaukana, joten horisonttia ei erotu.
+scene.background = new THREE.Color(studio.floor).multiplyScalar(studio.falloff);
 
 // ── Geometria ───────────────────────────────────────────────────────────
-// Otsikkoslaidi makaa alustan keskellä ja sitä katsotaan suoraan ylhäältä.
-// Muut slaidit seisovat pystyssä alustan neljällä reunalla kasvot keskustaan päin.
-// Kamera katsoo niitä lähes vaakasuoraan, jolloin alusta jää pöydäksi ruudun
-// alareunaan. Slaidin vaihto on alustan neljänneskierros.
+// Otsikkoslaidi makaa alustan keskellä ja sitä katsotaan suoraan ylhäältä lähes
+// ortografisesti (hyvin kapea kuvakulma kaukaa). Muut slaidit seisovat alustan
+// neljällä reunalla kasvot keskustaan päin, ja niitä katsotaan tavallisella
+// perspektiivikameralla hieman yläviistosta. Tekstitaso nojaa taaksepäin saman verran
+// kuin kamera katsoo alas, joten teksti on aina kohtisuorassa katsojaan nähden.
 const { slide, margin, matThickness, matInner: INNER } = layout;
-const PITCH = degToRad(13); // lavanäkymässä kamera katsoo 13° alaviistoon
+const PITCH = degToRad(13); // kameran kulma alaviistoon lavanäkymässä
 const STAGE_TILT = Math.PI / 2 - PITCH;
-const SIN = Math.sin(PITCH), STRETCH = 1 / Math.cos(PITCH);
-const BASE_Y = 16.3; // ruudun y-koordinaatti, jossa tekstitaso kohtaa pöydän
-const EDGE_GAP = 6; // tekstitason etäisyys ruudukon takareunasta
+const FLAT_FOV = 0.8, STAGE_FOV = 26; // kuvakulma: lähes ortografinen → perspektiivi
+const BASE_Y = 16.0; // ruudun y-koordinaatti, jossa tekstitaso kohtaa pöydän
+const EDGE_GAP = 2.5; // tekstitason etäisyys ruudukon takareunasta
 const RING = INNER / 2 - EDGE_GAP;
-const TARGET_Y = (BASE_Y - slide.h / 2) * STRETCH; // ruudun keskipisteen korkeus pöydästä
+const RISE = BASE_Y - slide.h / 2; // ruudun keskipisteen etäisyys pöydästä tekstitasoa pitkin
+const TARGET_R = RING + RISE * Math.sin(PITCH), TARGET_Y = RISE * Math.cos(PITCH);
+const STAGE_DIST = slide.h / 2 / Math.tan(degToRad(STAGE_FOV) / 2); // kameran etäisyys tekstitasosta
 const matSize = INNER + margin * 2;
 const edge = -INNER / 2;
 const QUARTER = Math.PI / 2;
@@ -35,11 +39,14 @@ const QUARTER = Math.PI / 2;
 let stageIndex = 0;
 const info = slides.map((s, i) => {
   if ((s.mode ?? (i === 0 ? 'flat' : 'stage')) === 'flat')
-    return { mode: 'flat', pose: { x: 0, y: 0, z: 0, tilt: 0, azi: 0, zoom: 1 } };
+    return { mode: 'flat', pose: { x: 0, y: 0, z: 0, tilt: 0, azi: 0, zoom: 1, fov: FLAT_FOV } };
   const k = stageIndex++, azi = k * QUARTER;
   return {
-    mode: 'stage', k,
-    pose: { x: -RING * Math.sin(azi), y: TARGET_Y, z: -RING * Math.cos(azi), tilt: STAGE_TILT, azi, zoom: 1, ring: true },
+    mode: 'stage', k, azi,
+    pose: {
+      x: -TARGET_R * Math.sin(azi), y: TARGET_Y, z: -TARGET_R * Math.cos(azi),
+      tilt: STAGE_TILT, azi, zoom: 1, fov: STAGE_FOV, ring: true,
+    },
   };
 });
 
@@ -56,11 +63,24 @@ key.shadow.normalBias = 0.02;
 key.shadow.intensity = 0;
 scene.add(key, key.target);
 
-// ── Pöytä ja alusta ─────────────────────────────────────────────────────
-const table = new THREE.Mesh(
-  new THREE.PlaneGeometry(6000, 6000),
-  new THREE.MeshStandardMaterial({ color: backdrops.light.table, roughness: 1 })
-);
+// ── Studion lattia ja alusta ────────────────────────────────────────────
+const floorMat = new THREE.MeshStandardMaterial({ color: studio.floor, roughness: 1 });
+floorMat.onBeforeCompile = (shader) => {
+  shader.uniforms.uRadius = { value: studio.radius };
+  shader.uniforms.uFalloff = { value: studio.falloff };
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec2 vFloor;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFloor = (modelMatrix * vec4(position, 1.0)).xz;');
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying vec2 vFloor;\nuniform float uRadius;\nuniform float uFalloff;')
+    .replace(
+      '#include <color_fragment>',
+      `#include <color_fragment>
+      float pool = exp(-dot(vFloor, vFloor) / (uRadius * uRadius));
+      diffuseColor.rgb *= mix(uFalloff, 1.0, pool);`
+    );
+};
+const table = new THREE.Mesh(new THREE.PlaneGeometry(8000, 8000), floorMat);
 table.rotation.x = -Math.PI / 2;
 table.position.y = -matThickness;
 table.receiveShadow = true;
@@ -69,30 +89,32 @@ scene.add(
   createMat({ width: matSize, depth: matSize, thickness: matThickness, margin, color: colors.mat, lineColor: colors.matLine })
 );
 
-// ── Kamera (ortografinen) ───────────────────────────────────────────────
-const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 2000);
+// ── Kamera ──────────────────────────────────────────────────────────────
+// Yksi perspektiivikamera. Kuvakulman ja etäisyyden suhde pitää slaidin rajauksen
+// samana, joten kuvakulman kasvattaminen muuttaa näkymän ortografisesta perspektiiviksi.
+const camera = new THREE.PerspectiveCamera(STAGE_FOV, 16 / 9, 1, 5000);
 camera.rotation.order = 'YXZ';
-const CAM_DIST = 600;
+const vignette = document.getElementById('vignette');
 let viewW = slide.w, viewH = slide.h;
 
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
   renderer.setSize(w, h, false);
-  const aspect = w / h;
-  viewH = Math.max(slide.h, slide.w / aspect);
-  viewW = viewH * aspect;
-  camera.left = -viewW / 2; camera.right = viewW / 2;
-  camera.top = viewH / 2; camera.bottom = -viewH / 2;
-  camera.updateProjectionMatrix();
+  camera.aspect = w / h;
+  viewH = Math.max(slide.h, slide.w / camera.aspect);
+  viewW = viewH * camera.aspect;
 }
 
 const back = new THREE.Vector3(), ldir = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 function applyPose(p) {
   // tilt 0 = suoraan ylhäältä, 90° = vaakasuoraan edestä
+  const dist = viewH / 2 / Math.tan(degToRad(p.fov) / 2) / p.zoom;
   camera.rotation.set(-(Math.PI / 2 - p.tilt), p.azi, 0);
   back.set(0, 0, 1).applyEuler(camera.rotation);
-  camera.position.set(p.x, p.y, p.z).addScaledVector(back, CAM_DIST);
-  camera.zoom = p.zoom;
+  camera.position.set(p.x, p.y, p.z).addScaledVector(back, dist);
+  camera.fov = p.fov;
+  camera.near = Math.max(1, dist - 300);
+  camera.far = dist + 4000;
   camera.updateProjectionMatrix();
 
   // Ylhäältä katsottaessa valo tulee takavasemmalta, lavanäkymässä etuvasemmalta,
@@ -103,16 +125,17 @@ function applyPose(p) {
   key.position.set(p.x, 0, p.z).addScaledVector(ldir, 300);
   key.target.position.set(p.x, 0, p.z);
   key.target.updateMatrixWorld();
-  const ext = clamp(30 / p.zoom, 30, 120);
+  const ext = clamp(40 / p.zoom, 40, 120);
   const sc = key.shadow.camera;
   sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext;
   sc.updateProjectionMatrix();
-  key.shadow.intensity = 0.5 * smoothstep(p.tilt, 0.01, 0.3);
+  key.shadow.intensity = 0.55 * smoothstep(p.tilt, 0.01, 0.3);
+  if (vignette) vignette.style.opacity = s.toFixed(3);
 }
 
 const overviewPose = () => ({
-  x: 0, y: 0, z: 0, tilt: degToRad(52), azi: (pose?.azi ?? 0) - degToRad(30),
-  zoom: Math.min(viewW, viewH * 1.6) / (matSize * 1.5),
+  x: 0, y: 0, z: 0, tilt: degToRad(54), azi: (pose?.azi ?? 0) - degToRad(30), fov: 22,
+  zoom: Math.min(viewW, viewH * 1.6) / (matSize * 1.55),
 });
 
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -123,13 +146,13 @@ function poseBetween(a, b, t, arc = true) {
   if (a.ring && b.ring) {
     const azi = lerp(a.azi, b.azi, p);
     return {
-      x: -RING * Math.sin(azi), y: TARGET_Y, z: -RING * Math.cos(azi), azi,
-      tilt: STAGE_TILT - degToRad(16) * bell, zoom: 1 - 0.3 * bell,
+      x: -TARGET_R * Math.sin(azi), y: TARGET_Y, z: -TARGET_R * Math.cos(azi), azi, fov: STAGE_FOV,
+      tilt: STAGE_TILT - degToRad(14) * bell, zoom: 1 - 0.4 * bell,
     };
   }
   return {
     x: lerp(a.x, b.x, p), y: lerp(a.y, b.y, p), z: lerp(a.z, b.z, p),
-    tilt: lerp(a.tilt, b.tilt, p), azi: lerp(a.azi, b.azi, p),
+    tilt: lerp(a.tilt, b.tilt, p), azi: lerp(a.azi, b.azi, p), fov: lerp(a.fov, b.fov, p),
     zoom: lerp(a.zoom, b.zoom, p) * (arc ? 1 - 0.2 * bell : 1),
   };
 }
@@ -184,21 +207,9 @@ const inkPair = (front, side) => [std(front, { roughness: 0.75 }), std(side)];
 const flatMats = {
   ink: inkPair(colors.ink, colors.inkSide), soft: std(colors.inkSoft), muted: std(colors.inkMuted), accent: std(colors.accent),
 };
-const stageMats = { ink: inkPair(0, 0), soft: std(0), muted: std(0), accent: std(0) };
-
-let backdrop = 'light';
-function setBackdrop(name) {
-  backdrop = name;
-  const b = backdrops[name];
-  scene.background.set(b.table);
-  table.material.color.set(b.table);
-  stageMats.ink[0].color.set(b.ink);
-  stageMats.ink[1].color.set(b.inkSide);
-  stageMats.soft.color.set(b.soft);
-  stageMats.muted.color.set(b.muted);
-  stageMats.accent.color.set(b.accent);
-}
-setBackdrop(backdrop);
+const stageMats = {
+  ink: inkPair(studio.ink, studio.inkSide), soft: std(studio.soft), muted: std(studio.muted), accent: std(studio.accent),
+};
 
 async function build() {
   const [fHeading, fBody, fMedium, fSemi] = await Promise.all(
@@ -228,13 +239,19 @@ async function build() {
     const stage = info[i].mode === 'stage';
     const M = stage ? stageMats : flatMats;
     const g = new THREE.Group();
-    if (stage) { g.position.set(info[i].pose.x, 0, info[i].pose.z); g.rotation.y = info[i].pose.azi; }
-    else g.position.set(-slide.w / 2, 0, -slide.h / 2);
+    // Lavalla tekstitaso seisoo pöydällä ja nojaa taaksepäin kameran kulman verran.
+    const plane = new THREE.Group();
+    if (stage) {
+      g.position.set(-RING * Math.sin(info[i].azi), 0, -RING * Math.cos(info[i].azi));
+      g.rotation.y = info[i].azi;
+      plane.rotation.x = -PITCH;
+      g.add(plane);
+    } else g.position.set(-slide.w / 2, 0, -slide.h / 2);
     scene.add(g);
     groups.push(g);
 
     // Asettaa tekstilohkon slaidin ruutukoordinaatteihin (X, Y = 1. rivin peruslinja).
-    // Lavalla kaikki rivit ovat samassa pystytasossa, jonka alareuna on pöydän pinnassa.
+    // Lavalla kaikki rivit ovat samassa tasossa, jonka alareuna on pöydän pinnassa.
     const block = (font, text, size, X, Y, material, o = {}) => {
       const lh = o.lineHeight ?? 1.2;
       const { lines } = layoutText(font, text, size, o);
@@ -242,13 +259,16 @@ async function build() {
         const y = Y + n * size * lh;
         let mesh;
         if (stage) {
-          mesh = standingMesh(line.shapes, material, o.depth ?? 0.1, STRETCH, o.solid ? 10 : 5);
-          mesh.position.set(X - slide.w / 2, (BASE_Y - y) * STRETCH, 0);
+          const mx = X - slide.w / 2, my = BASE_Y - y;
+          const warp = { ox: -mx, oy: RISE - my, dist: STAGE_DIST };
+          mesh = standingMesh(line.shapes, material, o.depth ?? 0.1, warp, o.solid ? 10 : 5);
+          mesh.position.set(mx, my, 0);
+          plane.add(mesh);
         } else {
           mesh = o.solid ? lyingMesh(line.shapes, material, 0.7) : flatMesh(line.shapes, material);
           mesh.position.x = X; mesh.position.z = y;
+          g.add(mesh);
         }
-        g.add(mesh);
       });
       return Y + (lines.length - 1) * size * lh;
     };
@@ -298,7 +318,6 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === 'Home') go(0);
   else if (e.key === 'End') go(slides.length - 1);
   else if (e.key === 'o' || e.key === 'O' || e.key === 'Escape') toggleOverview();
-  else if (e.key === 'b' || e.key === 'B') setBackdrop(backdrop === 'light' ? 'dark' : 'light');
   else if (e.key === 'f' || e.key === 'F') {
     if (document.fullscreenElement) document.exitFullscreen();
     else document.documentElement.requestFullscreen?.().catch(() => {});
@@ -319,7 +338,7 @@ build().then(() => {
   if (hint) setTimeout(() => hint.classList.add('gone'), 7000);
   // Kehitystä ja kuvakaappauksia varten
   window.deck = {
-    go, toggleOverview, setBackdrop,
+    go, toggleOverview,
     freeze(a, b, t) {
       anim = null; overview = false; current = t >= 1 ? b : a;
       show(t >= 1 ? [b] : [a, b]);

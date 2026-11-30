@@ -95,12 +95,23 @@ export function lyingMesh(shapes, material, depth = 0.7) {
 
 /**
  * Pystyssä seisova teksti: etupinta tasossa z = 0 kohti +z:aa, paksuus taaksepäin.
- * stretch venyttää korkeutta, jotta alaviistoon katsova kamera näkee oikeat mittasuhteet.
+ *
+ * warp = { ox, oy, dist }: kameran optinen akseli osuu tekstitasoon pisteessä (ox, oy)
+ * etäisyydeltä dist. Takapinta levenee samassa suhteessa kuin perspektiivi kutistaa sitä,
+ * joten lepoasennossa kirjaimen sivut jäävät täsmälleen etupinnan taakse ja teksti näyttää
+ * litteältä, vaikka se on kolmiulotteinen kappale.
  */
-export function standingMesh(shapes, material, depth, stretch = 1, curveSegments = 8) {
+export function standingMesh(shapes, material, depth, warp, curveSegments = 8) {
   const geo = new THREE.ExtrudeGeometry(shapes, { depth, bevelEnabled: false, curveSegments });
   geo.translate(0, 0, -depth);
-  geo.scale(1, stretch, 1);
+  if (warp) {
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const k = 1 - pos.getZ(i) / warp.dist;
+      pos.setXY(i, warp.ox + (pos.getX(i) - warp.ox) * k, warp.oy + (pos.getY(i) - warp.oy) * k);
+    }
+    geo.computeBoundingSphere();
+  }
   const mesh = new THREE.Mesh(geo, material);
   // Ei varjoa: ilmassa seisovan tekstin varjo putoaisi kauas taustalle ja sotkisi sen.
   mesh.receiveShadow = true;
