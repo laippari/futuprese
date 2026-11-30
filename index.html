@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Prese</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #17402f; overflow: hidden; }
+      canvas { display: block; width: 100%; height: 100%; outline: none; }
+      #hint {
+        position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%);
+        font: 500 12px/1 system-ui, sans-serif; letter-spacing: 0.06em; white-space: nowrap;
+        color: #17402f; background: #f5f2ea; padding: 9px 14px; border-radius: 99px;
+        transition: opacity 0.8s; pointer-events: none;
+      }
+      #hint.gone { opacity: 0; }
+    </style>
+  </head>
+  <body>
+    <canvas id="stage" tabindex="0"></canvas>
+    <div id="hint">→ seuraava &nbsp;·&nbsp; ← edellinen &nbsp;·&nbsp; O yleiskuva &nbsp;·&nbsp; F koko ruutu</div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
