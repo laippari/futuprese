@@ -4,8 +4,9 @@
 
 - Otsikkoslaidi makaa alustan keskellä ja kamera katsoo suoraan ylhäältä, joten se näyttää
   tavalliselta 2D-slaidilta.
-- Muut slaidit seisovat pystyssä kehällä alustan keskipisteen ympärillä. Kamera katsoo niitä
-  30° alaviistoon, ja slaidin vaihto on alustan pyörähdys.
+- Muut slaidit seisovat pystyssä alustan reunoilla yhdessä pystytasossa. Kamera katsoo niitä
+  lähes vaakasuoraan, joten alusta jää pöydäksi ruudun alareunaan ja rekvisiitta lepää sen päällä.
+- Slaidin vaihto on alustan neljänneskierros.
 - Rekvisiitta (lyijykynä, terotin, lastut, viivotin) on mallinnettu oikeassa mittakaavassa.
 
 ```bash
@@ -13,7 +14,7 @@ npm install
 npm run dev
 ```
 
-Näppäimet: `→` / välilyönti seuraava, `←` edellinen, `O` yleiskuva, `F` koko ruutu.
+Näppäimet: `→` / välilyönti seuraava, `←` edellinen, `O` yleiskuva, `B` vaalea/tumma tausta, `F` koko ruutu.
 
 - `src/slides.js` – slaidien sisältö
 - `src/theme.js` – fontit, värit ja mitat (1 yksikkö = 1 cm)

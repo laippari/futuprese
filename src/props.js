@@ -197,6 +197,7 @@ export function createProps({ font }) {
     }
     shadows(g);
     ticks.castShadow = false;
+    g.userData.halfWidth = D / 2;
     return g;
   }
 

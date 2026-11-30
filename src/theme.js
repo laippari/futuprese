@@ -22,8 +22,16 @@ export const colors = {
   accent: 0xf0b44c, // messinginkeltainen korostus
 };
 
+// Lavanäkymän tausta ja pystytekstin värit. Otsikkoslaidi makaa alustalla eikä muutu.
+// Vaihtuu näppäimellä B.
+export const backdrops = {
+  light: { table: 0xe6e2d9, ink: 0x143a2b, inkSide: 0x8aa898, soft: 0x24503e, muted: 0x5d7267, accent: 0xc8611a },
+  dark: { table: 0x0c2a1d, ink: 0xf5f2ea, inkSide: 0x7d9a89, soft: 0xd3ddd3, muted: 0x9fb5a6, accent: 0xf0b44c },
+};
+
 export const layout = {
   slide: { w: 32, h: 18 }, // 16:9
   margin: 3, // alustan reunus ruudukon ulkopuolella
   matThickness: 0.3,
+  matInner: 100, // ruudukon sivu, cm
 };

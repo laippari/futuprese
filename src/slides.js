@@ -1,10 +1,15 @@
 // Esimerkkisisältö – korvataan oikealla sisällöllä.
 //
 // Ensimmäinen slaidi on "flat": teksti makaa alustalla ja kamera katsoo suoraan ylhäältä.
-// Muut ovat "stage": teksti seisoo pystyssä alustalla ja kamera katsoo viistosti edestä.
+// Muut ovat "stage": alusta on pöytänä ruudun alareunassa ja teksti seisoo sen päällä
+// yhdessä pystytasossa kuin tavallinen slaidi.
 //
-// Rekvisiitan paikka `at` on slaidin ruutukoordinaateissa (x 0–32, y 0–18, origo
-// vasemmassa yläkulmassa) ja `rot` on kierto asteina alustan tasossa.
+// Rekvisiitta:
+//  - flat:  at = [x, y] slaidin ruutukoordinaateissa (x 0–32, y 0–18)
+//  - stage: at = [x, d], x 0–32 ruudun vasemmasta reunasta ja d senttejä pöydällä
+//           tekstitasosta katsojaa kohti (negatiivinen = tekstin takana).
+//           Näkyvä kaista on noin d = -6 … 7.
+//  - rot = kierto asteina pöydän tasossa, lean = nojaa pystyssä tekstitasoa vasten.
 export const slides = [
   {
     kicker: 'Luento · Muotoilun laitos',
@@ -22,33 +27,34 @@ export const slides = [
     kicker: 'Menetelmä',
     title: 'Ensin ongelma,\nsitten pikselit',
     ingress: 'Hyvä suunnittelu alkaa kysymyksestä, ei työkalusta.',
-    body: 'Tekoäly nopeuttaa luonnostelua, mutta se ei tiedä, mikä on tekemisen arvoista. Suunnittelijan tehtävä on rajata ongelma, valita suunta ja kantaa vastuu lopputuloksesta.',
+    body: 'Tekoäly nopeuttaa luonnostelua, mutta ei tiedä, mikä on tekemisen arvoista. Suunta ja vastuu ovat suunnittelijan.',
     props: [
-      { type: 'ruler', at: [26.2, 12.3], rot: 60 },
-      { type: 'pencil', at: [27.6, 7.4], rot: 14, length: 8 },
+      { type: 'ruler', at: [21.5, 0.5], lean: 9 },
+      { type: 'pencil', at: [9.5, 3.6], rot: 7, length: 13 },
     ],
   },
   {
     kicker: 'Typografia',
     title: 'Bricolage\nGrotesque',
     ingress: 'Otsikoissa Bricolage Grotesque 700. Ingressissä ja leipätekstissä Instrument Sans.',
-    body: 'Aa Bb Cc Dd Ee Ff Gg Hh Ii Jj Kk Ll Mm Nn Oo Pp Qq Rr Ss Tt Uu Vv Ww Xx Yy Zz Åå Ää Öö\n0 1 2 3 4 5 6 7 8 9',
+    body: 'Aa Bb Cc Dd Ee Ff Gg Hh Ii Jj Kk Ll Mm Nn Oo Pp Rr Ss Tt Uu Vv Yy Åå Ää Öö\n0 1 2 3 4 5 6 7 8 9',
+    bodyWidth: 27,
     props: [
-      { type: 'sharpener', at: [25.2, 11.2], rot: 24 },
-      { type: 'shaving', at: [22.9, 12.3], rot: 100, seed: 3 },
-      { type: 'shaving', at: [27.6, 12.4], rot: 250, seed: 6, turns: 0.5 },
+      { type: 'pencil', at: [17, -3.2], rot: -5, length: 15 },
+      { type: 'sharpener', at: [24.5, 2.6], rot: 28 },
+      { type: 'shaving', at: [21.6, 4.2], rot: 100, seed: 3 },
+      { type: 'shaving', at: [27.4, 4.6], rot: 250, seed: 6, turns: 0.5 },
     ],
   },
   {
     kicker: 'Rekvisiitta',
     title: 'Kynä, terotin\nja viivotin',
     ingress: 'Sama perustyyli kaikissa esineissä: oikea mittakaava, mattapinnat ja rajattu paletti.',
-    ingressWidth: 14,
     props: [
-      { type: 'ruler', at: [22.3, 14.4], rot: 6 },
-      { type: 'pencil', at: [25.2, 9.2], rot: 22, length: 12 },
-      { type: 'sharpener', at: [26.4, 4.6], rot: 20 },
-      { type: 'shaving', at: [23.9, 5.3], rot: 100, seed: 3 },
+      { type: 'pencil', at: [8.5, 3.4], rot: -9, length: 13 },
+      { type: 'ruler', at: [22.5, 0.5], lean: 9 },
+      { type: 'sharpener', at: [18.4, 3.6], rot: 32 },
+      { type: 'shaving', at: [16.2, 5.2], rot: 100, seed: 3 },
     ],
   },
 ];

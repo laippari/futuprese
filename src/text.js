@@ -102,6 +102,7 @@ export function standingMesh(shapes, material, depth, stretch = 1, curveSegments
   geo.translate(0, 0, -depth);
   geo.scale(1, stretch, 1);
   const mesh = new THREE.Mesh(geo, material);
-  mesh.castShadow = mesh.receiveShadow = true;
+  // Ei varjoa: ilmassa seisovan tekstin varjo putoaisi kauas taustalle ja sotkisi sen.
+  mesh.receiveShadow = true;
   return mesh;
 }
