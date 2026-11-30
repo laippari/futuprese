@@ -320,11 +320,11 @@ async function build() {
       if (stage) obj.position.set(at[0] - slide.w / 2, 0, at[1]);
       else obj.position.set(at[0], 0, at[1]);
       if (lean != null) {
-        // nostetaan esine pitkälle syrjälleen ja kallistetaan taaksepäin
-        const a = Math.PI / 2 - degToRad(lean), half = obj.userData.halfWidth ?? 0;
+        // nostetaan esine alareunansa (leanEdge) varaan pystyyn ja kallistetaan taaksepäin
+        const a = Math.PI / 2 - degToRad(lean), half = obj.userData.leanEdge ?? 0;
         obj.rotation.x = a;
         obj.position.y = half * Math.sin(a);
-        obj.position.z += half * Math.cos(a);
+        obj.position.z -= half * Math.cos(a); // at = kohta, jossa alareuna koskee pöytää
       }
       g.add(obj);
     }

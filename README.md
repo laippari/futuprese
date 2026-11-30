@@ -10,8 +10,8 @@
 - Teksti on kolmiulotteista, mutta lepoasennossa aina kohtisuorassa katsojaan nähden, joten se
   näyttää litteältä ja pysyy helposti luettavana.
 - Slaidin vaihto on alustan neljänneskierros.
-- Rekvisiittana on piirustusvälineitä (lyijykynä, terotin, viivain) ja elektroniikkaa
-  (kehitysalusta, kytkentäalusta, hyppylangat, LED, vastus).
+- Rekvisiittana on piirustusvälineitä, muotoilijan työkaluja, elektroniikkaa ja malleja; kaikki
+  tyypit on lueteltu tiedoston `src/slides.js` alussa.
 
 ```bash
 npm install
@@ -23,7 +23,9 @@ Näppäimet: `→` / välilyönti seuraava, `←` edellinen, `O` yleiskuva, `F` 
 - `src/slides.js` – slaidien sisältö
 - `src/theme.js` – fontit, värit ja mitat (1 yksikkö = 1 cm)
 - `src/mat.js` – leikkuualustan malli ja ruudukko
-- `src/props.js` – rekvisiitta; uusi esine lisätään tänne ja sijoitetaan slaidiin `props`-listalla
+- `src/props.js`, `src/props-tools.js`, `src/props-parts.js` – rekvisiitta; uusi esine lisätään
+  näihin ja sijoitetaan slaidiin `props`-listalla
+- `src/props-kit.js` – rekvisiitan yhteiset apurit (levyt, monikulmiot, viivapiirrokset, johdot)
 - `npm run build -- --mode single` – yksi itsenäinen HTML-tiedosto kansioon `dist-single/`
 
 Fontit: Bricolage Grotesque (otsikot) ja Instrument Sans (ingressi, leipäteksti).

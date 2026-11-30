@@ -3,6 +3,8 @@
 // origo esineen keskellä ja pituusakseli x:n suuntaan.
 import * as THREE from 'three';
 import { layoutText, flatMesh } from './text.js';
+import { createToolProps } from './props-tools.js';
+import { createPartProps } from './props-parts.js';
 
 export const propColors = {
   pencil: 0xf08a24,
@@ -213,7 +215,7 @@ export function createProps({ font }) {
     }
     shadows(g);
     ticks.castShadow = false;
-    g.userData.halfWidth = D / 2;
+    g.userData.leanEdge = D / 2;
     return g;
   }
 
@@ -228,8 +230,8 @@ export function createProps({ font }) {
     m.position.set(x, y + h / 2, z);
     return m;
   };
-  const label = (text, size, x, y, z, opts = {}) => {
-    const m = flatMesh(layoutText(font, text, size, opts).lines[0].shapes, M.silk);
+  const label = (text, size, x, y, z, opts = {}, mat = M.silk) => {
+    const m = flatMesh(layoutText(font, text, size, opts).lines[0].shapes, mat);
     m.position.set(x, y, z);
     return m;
   };
@@ -415,5 +417,11 @@ export function createProps({ font }) {
     return g;
   }
 
-  return { pencil, sharpener, ruler, shaving, devboard, breadboard, led, resistor, wire, circuit };
+  // Yhteinen työkalupakki muille rekvisiittatiedostoille
+  const kit = { M, matte, metal, shadows, alongX, box, cyl, label };
+  return {
+    pencil, sharpener, ruler, shaving, devboard, breadboard, led, resistor, wire, circuit,
+    ...createToolProps(kit),
+    ...createPartProps(kit),
+  };
 }
