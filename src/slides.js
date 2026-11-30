@@ -21,6 +21,8 @@ export const slides = [
       { type: 'sharpener', at: [27.6, 13.2], rot: -14 },
       { type: 'shaving', at: [25.4, 12.4], rot: 40, seed: 2 },
       { type: 'shaving', at: [29.6, 14.6], rot: 200, seed: 5, turns: 0.55 },
+      { type: 'resistor', at: [22.6, 11.9], rot: 32 },
+      { type: 'led', at: [23.4, 14.3], rot: -18 },
     ],
   },
   {
@@ -55,6 +57,17 @@ export const slides = [
       { type: 'ruler', at: [22.5, 0.5], lean: 14 },
       { type: 'sharpener', at: [18.4, 2.4], rot: 32 },
       { type: 'shaving', at: [16.3, 3.5], rot: 100, seed: 3 },
+    ],
+  },
+  {
+    kicker: 'Elektroniikka',
+    title: 'Prototyyppi\nensin',
+    ingress: 'Toimiva kytkentä kertoo tunnissa sen, mistä kalvosarja kiistelee viikon.',
+    ingressWidth: 19,
+    props: [
+      { type: 'circuit', at: [20.6, -1.0], rot: -5 },
+      { type: 'resistor', at: [6.2, 2.4], rot: 18 },
+      { type: 'led', at: [9.6, 1.6], rot: -24 },
     ],
   },
 ];

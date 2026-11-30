@@ -35,6 +35,7 @@ export const studio = {
 };
 
 export const layout = {
+  author: 'Ville Laiho', // otsikkoslaidin oikea alakulma
   slide: { w: 32, h: 18 }, // 16:9
   margin: 3, // alustan reunus ruudukon ulkopuolella
   matThickness: 0.3,

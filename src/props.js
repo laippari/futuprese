@@ -14,6 +14,16 @@ export const propColors = {
   steel: 0x8b918e,
   ink: 0x26302b,
   hole: 0x2b302d,
+  // elektroniikka
+  pcb: 0x12767d,
+  plastic: 0x1d201f,
+  breadboard: 0xece8de,
+  breadboardShade: 0xd3cec2,
+  railRed: 0xd3472c,
+  railBlue: 0x2f6aa8,
+  led: 0xff4a2b,
+  resistor: 0xd8c298,
+  silk: 0xe9efe9,
 };
 
 export function createProps({ font }) {
@@ -28,6 +38,12 @@ export function createProps({ font }) {
     steel: metal(propColors.steel),
     ink: matte(propColors.ink),
     hole: matte(propColors.hole, { roughness: 1 }),
+    pcb: matte(propColors.pcb, { roughness: 0.7 }),
+    plastic: matte(propColors.plastic, { roughness: 0.6 }),
+    breadboard: matte(propColors.breadboard),
+    breadboardShade: matte(propColors.breadboardShade),
+    resistor: matte(propColors.resistor),
+    silk: matte(propColors.silk),
   };
   const shadows = (g) => { g.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); return g; };
   const alongX = (geo) => geo.rotateZ(-Math.PI / 2); // lieriön akseli y → x
@@ -201,5 +217,203 @@ export function createProps({ font }) {
     return g;
   }
 
-  return { pencil, sharpener, ruler, shaving };
+  // ── Elektroniikka ─────────────────────────────────────────────────────
+  const box = (w, h, d, mat, x, y, z) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y + h / 2, z); // y = alapinnan korkeus
+    return m;
+  };
+  const cyl = (r, h, mat, x, y, z, seg = 24) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg), mat);
+    m.position.set(x, y + h / 2, z);
+    return m;
+  };
+  const label = (text, size, x, y, z, opts = {}) => {
+    const m = flatMesh(layoutText(font, text, size, opts).lines[0].shapes, M.silk);
+    m.position.set(x, y, z);
+    return m;
+  };
+
+  /** Uno-kokoinen kehitysalusta (6,9 × 5,3 cm). Liitinrimojen yläpinta on korkeudella DEV_TOP. */
+  const DEV_TOP = 1.13;
+  function devboard() {
+    const g = new THREE.Group();
+    const W = 6.86, D = 5.34, R = 0.22, T = 0.16, Y = 0.12, top = Y + T;
+    const s = new THREE.Shape();
+    const x = -W / 2, y = -D / 2;
+    s.moveTo(x + R, y); s.lineTo(x + W - R, y);
+    s.absarc(x + W - R, y + R, R, -Math.PI / 2, 0, false); s.lineTo(x + W, y + D - R);
+    s.absarc(x + W - R, y + D - R, R, 0, Math.PI / 2, false); s.lineTo(x + R, y + D);
+    s.absarc(x + R, y + D - R, R, Math.PI / 2, Math.PI, false); s.lineTo(x, y + R);
+    s.absarc(x + R, y + R, R, Math.PI, Math.PI * 1.5, false);
+    for (const [hx, hy] of [[-2.0, 2.4], [3.1, 2.0], [3.1, -0.8], [-1.9, -2.4]]) {
+      const h = new THREE.Path();
+      h.absarc(hx, hy, 0.16, 0, Math.PI * 2, true);
+      s.holes.push(h);
+    }
+    const pcb = new THREE.ExtrudeGeometry(s, { depth: T, bevelEnabled: false, curveSegments: 12 });
+    pcb.rotateX(-Math.PI / 2);
+    pcb.translate(0, Y, 0);
+    g.add(new THREE.Mesh(pcb, M.pcb));
+
+    // liittimet
+    g.add(box(1.6, 1.08, 1.2, M.metal, -3.25, top, -1.25)); // USB-B
+    g.add(box(1.4, 1.08, 0.9, M.plastic, -2.95, top, 1.55)); // virtaliitin
+    // liitinrimat: [alku-x, napoja, z]
+    for (const [x0, n, z] of [[-1.62, 10, -2.42], [1.12, 8, -2.42], [-0.5, 8, 2.42], [1.9, 6, 2.42]]) {
+      const len = n * 0.254;
+      g.add(box(len, DEV_TOP - top, 0.25, M.plastic, x0 + len / 2, top, z));
+      const pins = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.1, 0.1).rotateX(-Math.PI / 2), M.steel, n);
+      const m = new THREE.Matrix4();
+      for (let i = 0; i < n; i++) { m.setPosition(x0 + 0.127 + i * 0.254, DEV_TOP + 0.002, z); pins.setMatrixAt(i, m); }
+      g.add(pins);
+    }
+    // mikrokontrolleri kannassaan
+    g.add(box(3.6, 0.2, 1.05, M.steel, 0.95, top, 0.95));
+    g.add(box(3.5, 0.42, 0.82, M.plastic, 0.95, top + 0.12, 0.95));
+    const dot = new THREE.Mesh(new THREE.CircleGeometry(0.08, 16).rotateX(-Math.PI / 2), M.steel);
+    dot.position.set(-0.55, top + 0.545, 1.15);
+    g.add(dot);
+    // pintaliitoskomponentit
+    const smd = box(0.7, 0.12, 0.7, M.plastic, -1.25, top, -0.55);
+    smd.rotation.y = Math.PI / 4;
+    g.add(smd);
+    g.add(box(1.1, 0.34, 0.42, M.metal, -1.45, top, 0.55)); // kide
+    g.add(cyl(0.32, 0.72, M.metal, -1.75, top, 1.95), cyl(0.32, 0.72, M.metal, -1.0, top, 1.95)); // kondensaattorit
+    g.add(box(0.6, 0.3, 0.6, M.metal, -2.35, top, -2.25), cyl(0.17, 0.14, M.plastic, -2.35, top + 0.3, -2.25)); // reset
+    const lit = (c) => matte(c, { emissive: c, emissiveIntensity: 0.9 });
+    g.add(box(0.2, 0.08, 0.11, lit(0xffb02e), 0.15, top, -1.35), box(0.2, 0.08, 0.11, lit(0x6fdc6f), 2.45, top, -0.35));
+    for (let i = 0; i < 6; i++) g.add(box(0.064, 0.62, 0.064, M.steel, 2.75 + (i % 2) * 0.254, top, -0.254 + Math.floor(i / 2) * 0.254 + 0.3));
+    // silkkipaino
+    g.add(label('DIGITAL (PWM~)', 0.17, -1.6, top + 0.004, -1.95, { tracking: 0.08 }));
+    g.add(label('POWER', 0.17, -0.5, top + 0.004, 2.14, { tracking: 0.08 }));
+    g.add(label('ANALOG IN', 0.17, 1.9, top + 0.004, 2.14, { tracking: 0.08 }));
+    shadows(g);
+    return g;
+  }
+
+  /** Kytkentäalusta (8,3 × 5,5 cm), reikäväli 2,54 mm. */
+  const BB_TOP = 0.85, PITCH = 0.254;
+  function breadboard() {
+    const g = new THREE.Group();
+    const W = 8.3, D = 5.5;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(W, BB_TOP, D), M.breadboard);
+    body.position.y = BB_TOP / 2;
+    g.add(body);
+    const flat = (w, d, mat, x, z, lift = 0.002) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), mat);
+      m.position.set(x, BB_TOP + lift, z);
+      return m;
+    };
+    g.add(flat(W, 0.3, M.breadboardShade, 0, 0)); // keskiura
+    const holes = [];
+    for (let c = 0; c < 30; c++) {
+      const x = (c - 14.5) * PITCH;
+      for (let r = 0; r < 5; r++) holes.push([x, 0.4 + r * PITCH], [x, -0.4 - r * PITCH]);
+      if (c % 6 !== 5) for (const z of [2.02, 2.02 + PITCH]) holes.push([x, z], [x, -z]);
+    }
+    const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.11, 0.11).rotateX(-Math.PI / 2), M.hole, holes.length);
+    const m = new THREE.Matrix4();
+    holes.forEach(([x, z], i) => { m.setPosition(x, BB_TOP + 0.003, z); im.setMatrixAt(i, m); });
+    g.add(im);
+    const red = matte(propColors.railRed), blue = matte(propColors.railBlue);
+    for (const sgn of [1, -1]) {
+      g.add(flat(7.4, 0.045, red, 0, sgn * 1.84), flat(7.4, 0.045, blue, 0, sgn * 2.46));
+    }
+    shadows(g);
+    im.castShadow = false;
+    return g;
+  }
+
+  /** 5 mm:n LED. mounted = pystyssä kytkentäalustassa ja päällä, muuten makaa pöydällä. */
+  function led({ color = propColors.led, mounted = false } = {}) {
+    const inner = new THREE.Group();
+    const lens = new THREE.MeshStandardMaterial({
+      color, roughness: 0.25, transparent: true, opacity: mounted ? 0.96 : 0.8,
+      emissive: color, emissiveIntensity: mounted ? 1.4 : 0.12,
+    });
+    const legs = mounted ? 0.4 : 1.7;
+    inner.add(cyl(0.29, 0.1, lens, 0, legs, 0, 32), cyl(0.25, 0.45, lens, 0, legs + 0.1, 0, 32));
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.25, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), lens);
+    dome.position.y = legs + 0.55;
+    inner.add(dome);
+    inner.add(box(0.05, legs, 0.05, M.steel, -0.127, 0, 0), box(0.05, legs + (mounted ? 0 : 0.25), 0.05, M.steel, 0.127, mounted ? 0 : -0.25, 0));
+    const g = new THREE.Group();
+    if (!mounted) { inner.rotation.z = -Math.PI / 2; inner.position.set(-1.2, 0.29, 0); }
+    g.add(inner);
+    return shadows(g);
+  }
+
+  /** Vastus. mounted = jalat taivutettu kytkentäalustaan (jalkaväli 5 reikää). */
+  function resistor({ mounted = false } = {}) {
+    const inner = new THREE.Group();
+    const body = new THREE.LatheGeometry(
+      [[0, 0], [0.1, 0], [0.135, 0.04], [0.135, 0.15], [0.11, 0.2], [0.11, 0.45], [0.135, 0.5], [0.135, 0.61], [0.1, 0.65], [0, 0.65]]
+        .map(([r, y]) => new THREE.Vector2(r, y)), 24
+    );
+    const b = new THREE.Mesh(alongX(body), M.resistor);
+    b.position.x = -0.325;
+    inner.add(b);
+    [[0x7a4a2a, -0.23], [0x242424, -0.09], [0xc8371f, 0.03], [0xc9a24a, 0.2]].forEach(([c, x], i) => {
+      const r = i === 0 ? 0.138 : 0.113;
+      const band = new THREE.Mesh(alongX(new THREE.CylinderGeometry(r, r, 0.055, 24)), matte(c));
+      band.position.x = x;
+      inner.add(band);
+    });
+    const wire = (len) => new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, len, 8), M.steel);
+    if (mounted) {
+      const span = PITCH * 5, rise = 0.32;
+      for (const sgn of [-1, 1]) {
+        const h = wire(span / 2 - 0.3); h.rotation.z = Math.PI / 2; h.position.x = sgn * (0.3 + (span / 2 - 0.3) / 2);
+        const v = wire(rise); v.position.set(sgn * span / 2, -rise / 2, 0);
+        inner.add(h, v);
+      }
+      inner.position.y = rise;
+    } else {
+      for (const sgn of [-1, 1]) { const h = wire(1.2); h.rotation.z = Math.PI / 2; h.position.x = sgn * 0.9; inner.add(h); }
+      inner.position.y = 0.135;
+    }
+    const g = new THREE.Group();
+    g.add(inner);
+    return shadows(g);
+  }
+
+  /** Hyppylanka pisteestä a pisteeseen b (liittimen alapää), kaartuu ylöspäin. */
+  function wire(a, b, { color = propColors.pencil, rise = 2.2 } = {}) {
+    const g = new THREE.Group();
+    const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
+    const PLUG = 1.1, up = new THREE.Vector3(0, 1, 0);
+    for (const p of [A, B]) g.add(box(0.25, PLUG, 0.25, M.plastic, p.x, p.y, p.z));
+    const a0 = A.clone().addScaledVector(up, PLUG - 0.05), b0 = B.clone().addScaledVector(up, PLUG - 0.05);
+    const dir = B.clone().sub(A).setY(0);
+    const mid = a0.clone().lerp(b0, 0.5).addScaledVector(up, rise);
+    const curve = new THREE.CatmullRomCurve3([
+      a0, a0.clone().addScaledVector(up, 0.7).addScaledVector(dir, 0.04), mid,
+      b0.clone().addScaledVector(up, 0.7).addScaledVector(dir, -0.04), b0,
+    ]);
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 0.065, 10), matte(color, { roughness: 0.6 })));
+    return shadows(g);
+  }
+
+  /** Valmis kytkentä: kehitysalusta, kytkentäalusta, kolme hyppylankaa, vastus ja palava LED. */
+  function circuit() {
+    const g = new THREE.Group();
+    const DX = -4.95, BX = 4.3; // alustojen keskipisteet
+    const dev = devboard(); dev.position.x = DX;
+    const bb = breadboard(); bb.position.x = BX;
+    g.add(dev, bb);
+    const hole = (c, z) => [BX + (c - 14.5) * PITCH, BB_TOP, z];
+    const pin = (x, z) => [DX + x, DEV_TOP, z];
+    g.add(wire(pin(0.39, 2.42), hole(3, 2.02), { color: propColors.pencil, rise: 1.5 }));
+    g.add(wire(pin(0.9, 2.42), hole(6, 2.02 + PITCH), { color: 0xf5f2ea, rise: 2.0 }));
+    g.add(wire(pin(2.52, -2.42), hole(9, -0.4 - PITCH), { color: 0xf0b44c, rise: 2.4 }));
+    const r = resistor({ mounted: true });
+    r.position.set(BX + (14 - 14.5) * PITCH + PITCH * 2.5 - PITCH * 2, BB_TOP, -0.4 - PITCH * 3);
+    const l = led({ mounted: true });
+    l.position.set(BX + (21.5 - 14.5) * PITCH, BB_TOP, -0.4 - PITCH * 2);
+    g.add(r, l);
+    return g;
+  }
+
+  return { pencil, sharpener, ruler, shaving, devboard, breadboard, led, resistor, wire, circuit };
 }

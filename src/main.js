@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
+import logoSvg from './assets/futurice-logo.svg?raw';
 import { colors, studio, fonts, layout } from './theme.js';
 import { loadFont, layoutText, flatMesh, lyingMesh, standingMesh } from './text.js';
 import { createMat } from './mat.js';
@@ -211,6 +213,18 @@ const stageMats = {
   ink: inkPair(studio.ink, studio.inkSide), soft: std(studio.soft), muted: std(studio.muted), accent: std(studio.accent),
 };
 
+/** Futuricen logo litteänä pintana: leveys keskitetty, alareuna y = 0, korkeus cm. */
+function logoGeometry(height) {
+  const { paths } = new SVGLoader().parse(logoSvg);
+  const geo = new THREE.ShapeGeometry(paths.flatMap((p) => p.toShapes()), 12);
+  const k = height / 24; // logon viewBox on 116 × 24
+  geo.scale(k, -k, 1); // SVG:n y kasvaa alaspäin...
+  geo.setIndex([...geo.index.array].reverse()); // ...joten kolmioiden kiertosuunta käännetään takaisin
+  geo.translate(-58 * k, 24 * k, 0);
+  return geo;
+}
+const mLogo = new THREE.MeshStandardMaterial({ color: studio.ink, roughness: 0.9, side: THREE.DoubleSide });
+
 async function build() {
   const [fHeading, fBody, fMedium, fSemi] = await Promise.all(
     [fonts.heading, fonts.body, fonts.bodyMedium, fonts.bodySemi].map(loadFont)
@@ -233,7 +247,6 @@ async function build() {
       print(sg, fSemi, `${INNER * 10} × ${INNER * 10} MM  ·  RUUTU 10 MM`, 0.38, -edge, edge - 1.95, { tracking: 0.12, align: 'right' });
   }
 
-  const deckTitle = slides[0].title.replace('\n', ' ');
   const count = String(slides.length).padStart(2, '0');
   slides.forEach((s, i) => {
     const stage = info[i].mode === 'stage';
@@ -286,11 +299,18 @@ async function build() {
       });
     if (s.body) block(fBody, s.body, 0.6, X, y + 1.35, M.muted, { lineHeight: 1.5, maxWidth: s.bodyWidth ?? 22, depth: 0.08 });
 
+    const logo = new THREE.Mesh(logoGeometry(0.58), mLogo);
     if (stage) {
       block(fMedium, num, 0.45, slide.w - X, 2.0, M.muted, { align: 'right', tracking: 0.06, depth: 0.07 });
+      logo.position.set(0, BASE_Y - 2.0, 0);
+      plane.add(logo);
     } else {
+      logo.geometry.rotateX(-Math.PI / 2);
+      logo.position.set(slide.w / 2, 0.012, 16.6);
+      logo.receiveShadow = true;
+      g.add(logo);
       block(fMedium, num, 0.45, X, 16.6, M.muted, { tracking: 0.06 });
-      block(fMedium, deckTitle, 0.45, slide.w - X, 16.6, M.muted, { align: 'right', tracking: 0.02 });
+      block(fMedium, layout.author, 0.45, slide.w - X, 16.6, M.muted, { align: 'right', tracking: 0.02 });
     }
 
     for (const { type, at, rot = 0, lean, ...opts } of s.props ?? []) {

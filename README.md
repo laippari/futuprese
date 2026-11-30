@@ -10,6 +10,8 @@
 - Teksti on kolmiulotteista, mutta lepoasennossa aina kohtisuorassa katsojaan nähden, joten se
   näyttää litteältä ja pysyy helposti luettavana.
 - Slaidin vaihto on alustan neljänneskierros.
+- Rekvisiittana on piirustusvälineitä (lyijykynä, terotin, viivain) ja elektroniikkaa
+  (kehitysalusta, kytkentäalusta, hyppylangat, LED, vastus).
 
 ```bash
 npm install
