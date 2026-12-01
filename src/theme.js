@@ -24,9 +24,9 @@ export const colors = {
 
 // Pystyslaidien maailma: tumma studio, jossa valo osuu alustaan ja hiipuu reunoille.
 export const studio = {
-  floor: 0x1c2823, // lattia alustan ympärillä
-  falloff: 0.3, // kuinka tummaksi lattia hiipuu kaukana (kerroin)
-  radius: 120, // valokeilan säde, cm
+  floor: 0x13231c, // lattia alustan ympärillä: alustan sävy, tummempi ja vähemmän kylläinen
+  falloff: 0.58, // kuinka tummaksi lattia hiipuu kaukana (kerroin)
+  radius: 140, // valokeilan säde, cm
   ink: 0xf8f6f0, // pystyteksti
   inkSide: 0x7d9a89,
   soft: 0xe1e7e1,

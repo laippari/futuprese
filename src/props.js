@@ -77,7 +77,7 @@ export function createProps({ font }) {
     for (let i = 0; i < xs.length - 1; i++)
       for (let j = 0; j < SEG; j++) {
         const a = i * SEG + j, b = i * SEG + ((j + 1) % SEG), c = a + SEG, d = b + SEG;
-        idx.push(a, b, c, b, d, c);
+        idx.push(a, c, b, b, c, d); // kiertosuunta ulospäin, muuten runko näkyy onttona
       }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -215,7 +215,6 @@ export function createProps({ font }) {
     }
     shadows(g);
     ticks.castShadow = false;
-    g.userData.leanEdge = D / 2;
     return g;
   }
 
@@ -327,12 +326,12 @@ export function createProps({ font }) {
     return g;
   }
 
-  /** 5 mm:n LED. mounted = pystyssä kytkentäalustassa ja päällä, muuten makaa pöydällä. */
-  function led({ color = propColors.led, mounted = false } = {}) {
+  /** 5 mm:n LED. mounted = pystyssä kytkentäalustassa, muuten makaa pöydällä. */
+  function led({ color = propColors.led, mounted = false, glow = mounted ? 1.4 : 0.12 } = {}) {
     const inner = new THREE.Group();
     const lens = new THREE.MeshStandardMaterial({
       color, roughness: 0.25, transparent: true, opacity: mounted ? 0.96 : 0.8,
-      emissive: color, emissiveIntensity: mounted ? 1.4 : 0.12,
+      emissive: color, emissiveIntensity: glow,
     });
     const legs = mounted ? 0.4 : 1.7;
     inner.add(cyl(0.29, 0.1, lens, 0, legs, 0, 32), cyl(0.25, 0.45, lens, 0, legs + 0.1, 0, 32));
@@ -343,6 +342,7 @@ export function createProps({ font }) {
     const g = new THREE.Group();
     if (!mounted) { inner.rotation.z = -Math.PI / 2; inner.position.set(-1.2, 0.29, 0); }
     g.add(inner);
+    g.userData.lens = lens;
     return shadows(g);
   }
 
@@ -397,7 +397,10 @@ export function createProps({ font }) {
     return shadows(g);
   }
 
-  /** Valmis kytkentä: kehitysalusta, kytkentäalusta, kolme hyppylankaa, vastus ja palava LED. */
+  /**
+   * Valmis kytkentä: kehitysalusta, kytkentäalusta, hyppylangat, vastus ja 15 LEDin rivi
+   * (vihreä, keltainen, punainen), joka elää kuin taajuuskorjaimen tasomittari.
+   */
   function circuit() {
     const g = new THREE.Group();
     const DX = -4.95, BX = 4.3; // alustojen keskipisteet
@@ -411,9 +414,40 @@ export function createProps({ font }) {
     g.add(wire(pin(2.52, -2.42), hole(9, -0.4 - PITCH), { color: 0xf0b44c, rise: 2.4 }));
     const r = resistor({ mounted: true });
     r.position.set(BX + (14 - 14.5) * PITCH + PITCH * 2.5 - PITCH * 2, BB_TOP, -0.4 - PITCH * 3);
-    const l = led({ mounted: true });
-    l.position.set(BX + (21.5 - 14.5) * PITCH, BB_TOP, -0.4 - PITCH * 2);
-    g.add(r, l);
+    g.add(r);
+
+    const colors = [...Array(5).fill(0x2fd36b), ...Array(5).fill(0xffa01a), ...Array(5).fill(0xd1124f)];
+    const lenses = colors.map((color, i) => {
+      const l = led({ color, mounted: true, glow: 0.04 });
+      l.position.set(BX + (1 + i * 2 - 14.5) * PITCH, BB_TOP, 0.4 + PITCH * 3);
+      g.add(l);
+      const lens = l.userData.lens;
+      lens.userData.on = new THREE.Color(color);
+      lens.userData.off = new THREE.Color(color).multiplyScalar(0.22); // sammunut LED on tumma
+      lens.userData.k = 0;
+      return lens;
+    });
+    // Taso päivittyy 14 kertaa sekunnissa (näyttää välkkyvältä), huippu laskee hitaasti.
+    let step = -1, level = 0, peak = 0;
+    g.userData.tick = (t) => {
+      const k = Math.floor(t * 14);
+      if (k !== step) {
+        step = k;
+        const tq = k / 14;
+        const beat = Math.pow(Math.max(0, Math.sin(tq * Math.PI * 2 * 1.05)), 6) * 5;
+        const raw = 5 + 3.6 * Math.sin(tq * 2.3) + 2.6 * Math.sin(tq * 5.9 + 1.3) + 2.0 * Math.sin(tq * 11.7 + 0.4) + beat;
+        level = THREE.MathUtils.clamp(Math.round(raw), 1, 15);
+        peak = Math.max(peak - 0.6, level);
+      }
+      lenses.forEach((lens, i) => {
+        const on = i < level || i === Math.floor(peak) - 1;
+        const d = lens.userData;
+        d.k += ((on ? 1 : 0) - d.k) * 0.6;
+        lens.color.copy(d.off).lerp(d.on, d.k);
+        lens.emissive.copy(d.on);
+        lens.emissiveIntensity = 0.02 + 1.5 * d.k;
+      });
+    };
     return g;
   }
 

@@ -8,15 +8,14 @@
 //  - flat:  at = [x, y] slaidin ruutukoordinaateissa (x 0–32, y 0–18)
 //  - stage: at = [x, d] pöydän pinnalla: x senttejä tekstitason vasemmasta reunasta (0–32)
 //           ja d senttejä tekstitasosta katsojaa kohti (negatiivinen = tekstin takana).
-//           Näkyvä kaista on noin d = -5 … 3,5.
-//  - rot = kierto asteina pöydän tasossa
+//           Näkyvä kaista on noin d = -9 … 4.
+//  - rot = kierto asteina pöydän tasossa, scale = koon kerroin (1 = oikea koko)
+//  - Kaikki esineet makaavat pöydällä niin kuin oikeat esineet.
 //  - type: piirustus     pencil, sharpener, shaving, ruler, setSquare, compass, sketchpad, marker
-//          pöytä         knife, tape, postit, calipers
+//          pöytä         knife, tape, postit (color: yellow/pink/blue/green/orange, idea), calipers
 //          elektroniikka circuit, devboard, breadboard, wifiBoard, led, resistor, servo,
 //                        potentiometer, oled, sensor, battery9v, multimeter, solderingIron, solderSpool
-//          mallit        printedPart, cardboardModel, wireframePhone
-//  - lean = esine seisoo alareunansa varassa ja nojaa taaksepäin (asteita pystysuorasta);
-//           at kertoo, missä alareuna koskee pöytää
+//          mallit        printBoat, printedPart, cardboardModel, wireframePhone
 export const slides = [
   {
     kicker: 'Kicker · Event or venue',
@@ -38,7 +37,7 @@ export const slides = [
     ingress: 'Lead paragraph placeholder. A short summary of the slide.',
     body: 'Body text placeholder. Supporting details go here in a smaller size, kept to a few short lines.',
     props: [
-      { type: 'ruler', at: [21.5, 0.5], lean: 14 },
+      { type: 'ruler', at: [21.5, -1.2], rot: 4 },
       { type: 'pencil', at: [9.5, 2.2], rot: 6, length: 13 },
     ],
   },
@@ -61,7 +60,7 @@ export const slides = [
     ingress: 'Lead paragraph placeholder for a slide with props on the table.',
     props: [
       { type: 'pencil', at: [8.5, 2.2], rot: -7, length: 13 },
-      { type: 'ruler', at: [22.5, 0.5], lean: 14 },
+      { type: 'ruler', at: [23.5, -2.2], rot: -5 },
       { type: 'sharpener', at: [18.4, 2.4], rot: 32 },
       { type: 'shaving', at: [16.3, 3.5], rot: 100, seed: 3 },
     ],
@@ -80,12 +79,12 @@ export const slides = [
   {
     kicker: 'Section label',
     title: 'Slide\ntitle',
-    ingress: 'Lead paragraph placeholder, kept narrow beside a tall prop.',
+    ingress: 'Lead paragraph placeholder, set to a narrower width.',
     ingressWidth: 15.5,
     props: [
-      { type: 'calipers', at: [13.4, 1.2], lean: 70 },
-      { type: 'multimeter', at: [26.6, 1.6], lean: 54 },
-      { type: 'battery9v', at: [19.2, 2.7], rot: -16 },
+      { type: 'calipers', at: [11.4, -2.4], rot: 4, scale: 0.8 },
+      { type: 'multimeter', at: [27.0, -3.0], rot: -10, scale: 0.7 },
+      { type: 'battery9v', at: [20.2, 2.2], rot: -16 },
     ],
   },
   {
@@ -103,8 +102,8 @@ export const slides = [
     title: 'Slide title\nexample',
     ingress: 'Lead paragraph placeholder that wraps onto a second line when needed.',
     props: [
-      { type: 'sensor', at: [5.2, 0.5], lean: 6 },
-      { type: 'oled', at: [10.6, 0.7], lean: 16 },
+      { type: 'sensor', at: [5.2, 0.6], rot: 6 },
+      { type: 'oled', at: [10.6, 1.0], rot: -10 },
       { type: 'servo', at: [15.6, 1.4], rot: -14 },
       { type: 'potentiometer', at: [22.2, 1.8] },
       { type: 'wifiBoard', at: [27.6, -0.6], rot: -8 },
@@ -115,19 +114,21 @@ export const slides = [
     title: 'Slide title\nhere',
     ingress: 'Lead paragraph placeholder in one line.',
     props: [
-      { type: 'marker', at: [8.6, -2.6], rot: -4 },
-      { type: 'knife', at: [8.4, 1.8], rot: 5 },
-      { type: 'postit', at: [19.4, -1.4], rot: 10 },
-      { type: 'tape', at: [25.8, -1.8], upright: true },
+      { type: 'marker', at: [7.6, 2.4], rot: -4 },
+      { type: 'postit', at: [5.4, -4.2], rot: -8, color: 'green', scale: 0.66 },
+      { type: 'postit', at: [11.6, -4.4], rot: 14, color: 'blue', scale: 0.66 },
+      { type: 'postit', at: [17.4, -2.6], rot: 8, color: 'yellow', idea: true },
+      { type: 'postit', at: [22.6, 1.0], rot: -12, color: 'pink', scale: 0.66 },
+      { type: 'tape', at: [28.0, -3.4], scale: 0.8 },
     ],
   },
   {
     kicker: 'Section label',
     title: 'Title only\nslide',
     props: [
-      { type: 'setSquare', at: [7.0, 0.3], lean: 14 },
-      { type: 'compass', at: [13.8, 2.4], rot: 12 },
-      { type: 'sketchpad', at: [24.3, 1.4], lean: 50 },
+      { type: 'setSquare', at: [7.8, -1.6], rot: 6 },
+      { type: 'compass', at: [15.2, 2.6], rot: -24 },
+      { type: 'sketchpad', at: [24.6, -2.6], rot: -6, scale: 0.9 },
     ],
   },
   {
@@ -135,9 +136,9 @@ export const slides = [
     title: 'Last slide\ntitle',
     ingress: 'Lead paragraph placeholder.',
     props: [
-      { type: 'printedPart', at: [6.6, 0.6], rot: 12 },
-      { type: 'cardboardModel', at: [16.4, -0.8], rot: -14 },
-      { type: 'wireframePhone', at: [26.0, 1.4], lean: 52 },
+      { type: 'printBoat', at: [7.0, 0.4], rot: -24 },
+      { type: 'cardboardModel', at: [15.8, -1.0], rot: -14 },
+      { type: 'wireframePhone', at: [26.2, -3.2], rot: -12, scale: 0.85 },
     ],
   },
 ];

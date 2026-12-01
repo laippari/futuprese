@@ -62,7 +62,6 @@ export function createPartProps({ M, matte, shadows, alongX, box, cyl, label }) 
     g.add(label('23.4°C', 0.62, -1.05, 0.303, 0.35, {}, C.glow));
     g.add(flat(2.1, 0.07, C.glow, 0, 0.303, 0.62), flat(1.3, 0.07, C.glow, -0.4, 0.303, 0.82));
     g.add(box(1.02, 0.25, 0.25, M.plastic, 0, 0.16, -1.2), pinRow(4, -0.381, 0.16, -1.2, 0.85));
-    g.userData.leanEdge = 1.375;
     return shadows(g);
   }
 
@@ -77,7 +76,6 @@ export function createPartProps({ M, matte, shadows, alongX, box, cyl, label }) 
     }
     g.add(box(1.0, 0.35, 0.4, M.metal, 0, 0.16, -0.72));
     g.add(box(1.02, 0.25, 0.25, M.plastic, 0, 0, 1.125));
-    g.userData.leanEdge = 1.25;
     return shadows(g);
   }
 

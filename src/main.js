@@ -29,7 +29,7 @@ const PITCH = degToRad(13); // kameran kulma alaviistoon lavanäkymässä
 const STAGE_TILT = Math.PI / 2 - PITCH;
 const FLAT_FOV = 0.8, STAGE_FOV = 26; // kuvakulma: lähes ortografinen → perspektiivi
 const BASE_Y = 16.0; // ruudun y-koordinaatti, jossa tekstitaso kohtaa pöydän
-const EDGE_GAP = 2.5; // tekstitason etäisyys ruudukon takareunasta
+const EDGE_GAP = 6; // tekstitason etäisyys ruudukon takareunasta: alustaa jää esineiden taakse
 const RING = INNER / 2 - EDGE_GAP;
 const RISE = BASE_Y - slide.h / 2; // ruudun keskipisteen etäisyys pöydästä tekstitasoa pitkin
 const TARGET_R = RING + RISE * Math.sin(PITCH), TARGET_Y = RISE * Math.cos(PITCH);
@@ -191,7 +191,9 @@ function toggleOverview() {
   animateTo(overview ? overviewPose() : info[current].pose, { arc: false, duration: 1.4 });
 }
 
+const tickers = []; // animoidut esineet; päivitetään vain kun niiden slaidi näkyy
 function frame(now) {
+  for (const { tick, group } of tickers) if (group.visible) tick(now / 1000);
   if (anim) {
     const t = Math.min(1, (now - anim.start) / (anim.duration * 1000));
     pose = poseBetween(anim.from, anim.to, t, anim.arc);
@@ -313,20 +315,14 @@ async function build() {
       block(fMedium, layout.author, 0.45, slide.w - X, 16.6, M.muted, { align: 'right', tracking: 0.02 });
     }
 
-    for (const { type, at, rot = 0, lean, ...opts } of s.props ?? []) {
+    for (const { type, at, rot = 0, scale = 1, ...opts } of s.props ?? []) {
       const obj = props[type](opts);
-      obj.rotation.order = 'YXZ';
       obj.rotation.y = degToRad(rot);
+      obj.scale.setScalar(scale);
       if (stage) obj.position.set(at[0] - slide.w / 2, 0, at[1]);
       else obj.position.set(at[0], 0, at[1]);
-      if (lean != null) {
-        // nostetaan esine alareunansa (leanEdge) varaan pystyyn ja kallistetaan taaksepäin
-        const a = Math.PI / 2 - degToRad(lean), half = obj.userData.leanEdge ?? 0;
-        obj.rotation.x = a;
-        obj.position.y = half * Math.sin(a);
-        obj.position.z -= half * Math.cos(a); // at = kohta, jossa alareuna koskee pöytää
-      }
       g.add(obj);
+      obj.traverse((o) => { if (o.userData.tick) tickers.push({ tick: o.userData.tick, group: g }); });
     }
   });
   show(restSet());

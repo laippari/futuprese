@@ -36,7 +36,6 @@ export function createToolProps({ M, matte, shadows, alongX, box, cyl, label }) 
     [[-1.9, C.dark], [0, C.dark], [1.9, C.red]].forEach(([x, m]) => {
       g.add(cyl(0.5, 0.1, m, x, top, 5.2, 24), cyl(0.3, 0.12, M.hole, x, top, 5.2, 24));
     });
-    g.userData.leanEdge = D / 2;
     return shadows(g);
   }
 
@@ -69,7 +68,6 @@ export function createToolProps({ M, matte, shadows, alongX, box, cyl, label }) 
     for (let cm = 0; cm <= 15; cm++) g.add(label(String(cm), 0.3, zero + cm, T + 0.003, 0.2, { align: 'center' }, M.ink));
     shadows(g);
     ticks.castShadow = false;
-    g.userData.leanEdge = 4.8;
     return g;
   }
 
@@ -93,7 +91,7 @@ export function createToolProps({ M, matte, shadows, alongX, box, cyl, label }) 
   }
 
   // ── Maalarinteippi ────────────────────────────────────────────────────
-  function tape({ upright = false } = {}) {
+  function tape({ upright = false } = {}) { // oletuksena makaa pöydällä
     const inner = new THREE.Group();
     const ring = (r0, r1, mat) =>
       new THREE.Mesh(new THREE.LatheGeometry([[r0, 0], [r1, 0], [r1, 2.4], [r0, 2.4], [r0, 0]].map(([r, y]) => new THREE.Vector2(r, y)), 64), mat);
@@ -105,16 +103,20 @@ export function createToolProps({ M, matte, shadows, alongX, box, cyl, label }) 
   }
 
   // ── Muistilappupino ───────────────────────────────────────────────────
-  function postit() {
+  // color: keltainen 'yellow', 'pink', 'blue', 'green', 'orange' tai hex. idea = hehkulamppupiirros.
+  const POSTIT = { yellow: 0xf6d84a, pink: 0xf59bb5, blue: 0x8ec8ee, green: 0x9be0a8, orange: 0xffb36b };
+  function postit({ color = 'yellow', idea = false, height = 1.0 } = {}) {
     const g = new THREE.Group();
-    g.add(box(7.6, 1.0, 7.6, C.postit, 0, 0, 0));
+    const base = new THREE.Color(POSTIT[color] ?? color);
+    g.add(box(7.6, height, 7.6, matte(base), 0, 0, 0));
     const sheet = new THREE.Group();
-    sheet.position.y = 1.0; sheet.rotation.y = 0.09;
-    sheet.add(box(7.6, 0.02, 7.6, C.postitTop, 0, 0, 0));
-    // hehkulamppu: idea
-    const s = sketch(sheet, 0.024, C.graphite);
-    s.ring(0, -0.6, 1.15, 0.09).bar(0, 0.85, 1.0, 0.09).bar(0, 1.15, 0.8, 0.09).bar(0, 1.45, 0.5, 0.09);
-    for (const a of [-1.2, -0.6, 0, 0.6, 1.2]) s.bar(1.95 * Math.sin(a), -0.6 - 1.95 * Math.cos(a), 0.09, 0.55, -a);
+    sheet.position.y = height; sheet.rotation.y = 0.09;
+    sheet.add(box(7.6, 0.02, 7.6, matte(base.clone().lerp(new THREE.Color(0xffffff), 0.18)), 0, 0, 0));
+    if (idea) {
+      const s = sketch(sheet, 0.024, C.graphite);
+      s.ring(0, -0.6, 1.15, 0.09).bar(0, 0.85, 1.0, 0.09).bar(0, 1.15, 0.8, 0.09).bar(0, 1.45, 0.5, 0.09);
+      for (const a of [-1.2, -0.6, 0, 0.6, 1.2]) s.bar(1.95 * Math.sin(a), -0.6 - 1.95 * Math.cos(a), 0.09, 0.55, -a);
+    }
     g.add(sheet);
     return shadows(g);
   }
@@ -157,11 +159,10 @@ export function createToolProps({ M, matte, shadows, alongX, box, cyl, label }) 
     s.ring(3.2, 0.2, 2.0, 0.06).ring(3.2, 0.2, 1.3, 0.04).bar(3.2, -1.1, 0.06, 1.1);
     s.bar(3.2, 3.0, 4.0, 0.03).bar(1.2, 3.0, 0.03, 0.5).bar(5.2, 3.0, 0.03, 0.5);
     g.add(label('Ø 40', 0.42, 3.2, 0.726, 3.75, { align: 'center' }, C.graphite));
-    g.userData.leanEdge = D / 2;
     return shadows(g);
   }
 
-  // ── Harppi (seisoo kärjillään) ────────────────────────────────────────
+  // ── Harppi (makaa kyljellään, kärjet katsojaa kohti) ──────────────────
   function compass({ angle = 50, length = 9 } = {}) {
     const g = new THREE.Group();
     const half = THREE.MathUtils.degToRad(angle / 2), H = length * Math.cos(half);
@@ -188,7 +189,13 @@ export function createToolProps({ M, matte, shadows, alongX, box, cyl, label }) 
     const rod = new THREE.Mesh(alongX(new THREE.CylinderGeometry(0.05, 0.05, span + 0.6, 8)), M.steel); rod.position.y = yb;
     const wheel = new THREE.Mesh(alongX(new THREE.CylinderGeometry(0.42, 0.42, 0.22, 20)), M.steel); wheel.position.y = yb;
     g.add(rod, wheel);
-    return shadows(g);
+    // Kaadetaan kyljelleen: rakennettu pystyyn y-akselille, nyt nivel osoittaa poispäin katsojasta
+    // ja säätöpyörä (paksuin osa) lepää pöytää vasten.
+    g.rotation.x = -HALF_PI;
+    g.position.y = 0.42;
+    const out = new THREE.Group();
+    out.add(g);
+    return shadows(out);
   }
 
   // ── Kolmioviivain 30/60°, akryyli ─────────────────────────────────────
@@ -208,7 +215,6 @@ export function createToolProps({ M, matte, shadows, alongX, box, cyl, label }) 
     g.add(ticks);
     for (let cm = 0; cm <= 10; cm++) g.add(label(String(cm), 0.26, -5.6 + cm, 0.203, 2.72, { align: 'center' }, M.ink));
     g.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
-    g.userData.leanEdge = 3.46;
     return g;
   }
 
@@ -309,12 +315,63 @@ export function createToolProps({ M, matte, shadows, alongX, box, cyl, label }) 
       .bar(-0.1, 1.2, 5.2, 0.16, 0, C.graphiteLight).bar(-1.2, 1.75, 3.0, 0.16, 0, C.graphiteLight);
     s.bar(0, 3.5, 3.4, 1.0, 0, C.yellow).rect(0, 3.5, 3.4, 1.0, 0.04);
     for (const x of [-1.8, 0, 1.8]) s.ring(x, 5.6, 0.32, 0.05);
-    g.userData.leanEdge = D / 2;
+    return shadows(g);
+  }
+
+  // ── 3D-tulostettu testivene ───────────────────────────────────────────
+  // Klassinen tulostimen testikappale pelkistettynä: kerroksista koottu runko, ohjaamo
+  // ikkunoineen ja piippu. Kerrosviivat näkyvät vuorottelevina sävyinä.
+  function printBoat() {
+    const g = new THREE.Group();
+    const layerA = C.print, layerB = matte(0xe27a16, { roughness: 0.6 });
+    const shade = matte(0xb85f0c, { roughness: 0.8 });
+    g.add(plate(7.4, 4.2, 0.04, 0.5, C.printLight)); // tulostusalustasta irronnut reunus
+    const outline = (len, wid, bowRake, sternX) => {
+      const pts = [];
+      const N = 22, bow = 3.0 * len + bowRake, stern = sternX * len;
+      for (let i = 0; i <= N; i++) {
+        const u = i / N, x = stern + (bow - stern) * u;
+        const hw = (wid / 2) * (u < 0.38 ? 0.86 + 0.14 * Math.sin((u / 0.38) * HALF_PI) : Math.sqrt(Math.max(0, 1 - ((u - 0.38) / 0.62) ** 2.2)));
+        pts.push([x, hw]);
+      }
+      return [...pts.map(([x, w]) => [x, -w]), ...pts.reverse().map(([x, w]) => [x, w])];
+    };
+    const layer = (pts, y, h, mat) => { const m = poly(pts, h, mat); m.position.y = y; g.add(m); };
+    // runko: levenee ylöspäin, keula nousee ja kallistuu eteen
+    const HULL = 1.9, NL = 19;
+    for (let k = 0; k < NL; k++) {
+      const t = (k + 0.5) / NL;
+      layer(outline(0.9 + 0.1 * t, 2.2 + 1.0 * Math.sqrt(t), 0.4 * t, -2.8 / (0.9 + 0.1 * t)), 0.04 + k * (HULL / NL), HULL / NL, k % 2 ? layerB : layerA);
+    }
+    const deck = 0.04 + HULL;
+    // keulan reelinki
+    for (let k = 0; k < 4; k++) {
+      const m = poly([[1.6, -1.25], [3.05, -0.25], [3.05, 0.25], [1.6, 1.25], [1.6, 0.95], [2.7, 0.15], [2.7, -0.15], [1.6, -0.95]], 0.12, k % 2 ? layerB : layerA);
+      m.position.y = deck + k * 0.12; g.add(m);
+    }
+    // ohjaamo kerroksittain, ikkunat tummina aukkoina
+    const CAB = 1.65, NC = 14, cx0 = -2.1, cx1 = 0.45, cw = 1.15;
+    for (let k = 0; k < NC; k++) layer([[cx0, -cw], [cx1, -cw], [cx1, cw], [cx0, cw]], deck + k * (CAB / NC), CAB / NC, k % 2 ? layerB : layerA);
+    const win = (w, h, x, y, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), shade); m.position.set(x, y, z); m.rotation.y = ry; g.add(m); };
+    const wy = deck + CAB * 0.62;
+    win(0.95, 0.6, -1.35, wy, cw + 0.003, 0); win(0.75, 0.6, -0.2, wy, cw + 0.003, 0);
+    win(0.95, 0.6, -1.35, wy, -cw - 0.003, Math.PI); win(0.75, 0.6, -0.2, wy, -cw - 0.003, Math.PI);
+    win(1.6, 0.6, cx1 + 0.003, wy, 0, HALF_PI);
+    win(0.7, 1.15, cx0 - 0.003, deck + 0.58, 0, -HALF_PI); // ovi
+    // katto ja piippu
+    const roof = plate(3.0, 2.75, 0.2, 0.25, layerA); roof.position.set(-0.82, deck + CAB, 0); g.add(roof);
+    const stack = new THREE.Group();
+    stack.position.set(-1.6, deck + CAB + 0.2, 0); stack.rotation.z = 0.22;
+    stack.add(cyl(0.38, 1.1, layerB, 0, 0, 0, 28));
+    const top = new THREE.Mesh(new THREE.CircleGeometry(0.28, 24).rotateX(-HALF_PI), shade); top.position.y = 1.103; stack.add(top);
+    g.add(stack);
+    // pollari ja peräpään kaari
+    g.add(cyl(0.22, 0.45, layerA, 1.6, deck, 0, 20));
     return shadows(g);
   }
 
   return {
     multimeter, calipers, knife, tape, postit, marker, sketchpad, compass, setSquare,
-    solderingIron, solderSpool, printedPart, cardboardModel, wireframePhone,
+    solderingIron, solderSpool, printedPart, printBoat, cardboardModel, wireframePhone,
   };
 }
