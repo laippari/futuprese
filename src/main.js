@@ -244,7 +244,7 @@ async function build() {
     scene.add(sg);
     for (let n = 0; n <= INNER; n += 5) print(sg, fMedium, String(n), 0.5, edge + n, edge - 0.85, { align: 'center' });
     if (side === 0)
-      print(sg, fSemi, `${INNER * 10} × ${INNER * 10} MM  ·  RUUTU 10 MM`, 0.38, -edge, edge - 1.95, { tracking: 0.12, align: 'right' });
+      print(sg, fSemi, `${INNER * 10} × ${INNER * 10} MM  ·  GRID 10 MM`, 0.38, -edge, edge - 1.95, { tracking: 0.12, align: 'right' });
   }
 
   const count = String(slides.length).padStart(2, '0');

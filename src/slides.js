@@ -1,4 +1,4 @@
-// Esimerkkisisältö – korvataan oikealla sisällöllä.
+// Englanninkielinen täyteteksti – korvataan oikealla sisällöllä.
 //
 // Ensimmäinen slaidi on "flat": teksti makaa alustalla ja kamera katsoo suoraan ylhäältä.
 // Muut ovat "stage": alusta on pöytänä ruudun alareunassa ja teksti seisoo sen päällä
@@ -19,10 +19,10 @@
 //           at kertoo, missä alareuna koskee pöytää
 export const slides = [
   {
-    kicker: 'Luento · Muotoilun laitos',
-    title: 'Muotoilua\nkoneen kanssa',
+    kicker: 'Kicker · Event or venue',
+    title: 'Talk title\ngoes here',
     titleSize: 3.9,
-    ingress: 'Tuotesuunnittelun menetelmät ja tekoälyavusteinen suunnittelu käytännön työssä.',
+    ingress: 'Lead paragraph placeholder: one or two sentences that tell what the talk is about.',
     props: [
       { type: 'pencil', at: [26.2, 3.5], rot: 18, length: 9.5 },
       { type: 'sharpener', at: [27.6, 13.2], rot: -14 },
@@ -33,20 +33,20 @@ export const slides = [
     ],
   },
   {
-    kicker: 'Menetelmä',
-    title: 'Ensin ongelma,\nsitten pikselit',
-    ingress: 'Hyvä suunnittelu alkaa kysymyksestä, ei työkalusta.',
-    body: 'Tekoäly nopeuttaa luonnostelua, mutta ei tiedä, mikä on tekemisen arvoista. Suunta ja vastuu ovat suunnittelijan.',
+    kicker: 'Section label',
+    title: 'Slide title\non two lines',
+    ingress: 'Lead paragraph placeholder. A short summary of the slide.',
+    body: 'Body text placeholder. Supporting details go here in a smaller size, kept to a few short lines.',
     props: [
       { type: 'ruler', at: [21.5, 0.5], lean: 14 },
       { type: 'pencil', at: [9.5, 2.2], rot: 6, length: 13 },
     ],
   },
   {
-    kicker: 'Typografia',
-    title: 'Bricolage\nGrotesque',
-    ingress: 'Otsikoissa Bricolage Grotesque 700. Ingressissä ja leipätekstissä Instrument Sans.',
-    body: 'Aa Bb Cc Dd Ee Ff Gg Hh Ii Jj Kk Ll Mm Nn Oo Pp Rr Ss Tt Uu Vv Yy Åå Ää Öö\n0 1 2 3 4 5 6 7 8 9',
+    kicker: 'Section label · Type specimen',
+    title: 'Heading in\nBricolage',
+    ingress: 'Lead paragraph placeholder, set in Instrument Sans Medium.',
+    body: 'Body text placeholder, set in Instrument Sans Regular.\nAa Bb Cc Dd Ee Ff Gg Hh Ii Jj Kk Ll Mm Nn Oo Pp Rr Ss Tt Uu Vv Yy Åå Ää Öö\n0 1 2 3 4 5 6 7 8 9',
     bodyWidth: 27,
     props: [
       { type: 'pencil', at: [15, -2.2], rot: -4, length: 15 },
@@ -56,9 +56,9 @@ export const slides = [
     ],
   },
   {
-    kicker: 'Rekvisiitta',
-    title: 'Kynä, terotin\nja viivotin',
-    ingress: 'Sama perustyyli kaikissa esineissä: oikea mittakaava, mattapinnat ja rajattu paletti.',
+    kicker: 'Section label',
+    title: 'Slide title\ngoes here',
+    ingress: 'Lead paragraph placeholder for a slide with props on the table.',
     props: [
       { type: 'pencil', at: [8.5, 2.2], rot: -7, length: 13 },
       { type: 'ruler', at: [22.5, 0.5], lean: 14 },
@@ -67,9 +67,9 @@ export const slides = [
     ],
   },
   {
-    kicker: 'Elektroniikka',
-    title: 'Prototyyppi\nensin',
-    ingress: 'Toimiva kytkentä kertoo tunnissa sen, mistä kalvosarja kiistelee viikon.',
+    kicker: 'Section label',
+    title: 'Slide title\nexample',
+    ingress: 'Lead paragraph placeholder that wraps onto a second line.',
     ingressWidth: 19,
     props: [
       { type: 'circuit', at: [20.6, -1.0], rot: -5 },
@@ -78,19 +78,20 @@ export const slides = [
     ],
   },
   {
-    kicker: 'Mittaus',
-    title: 'Mittaa,\nälä arvaa',
-    ingress: 'Työntömitta ja yleismittari kertovat totuuden.',
+    kicker: 'Section label',
+    title: 'Slide\ntitle',
+    ingress: 'Lead paragraph placeholder, kept narrow beside a tall prop.',
+    ingressWidth: 15.5,
     props: [
-      { type: 'calipers', at: [13.4, 0.6], lean: 58 },
+      { type: 'calipers', at: [13.4, 1.2], lean: 70 },
       { type: 'multimeter', at: [26.6, 1.6], lean: 54 },
       { type: 'battery9v', at: [19.2, 2.7], rot: -16 },
     ],
   },
   {
-    kicker: 'Juottaminen',
-    title: 'Juota se\nkasaan',
-    ingress: 'Irtojohdoista kestäväksi laitteeksi.',
+    kicker: 'Section label',
+    title: 'Slide title\nhere',
+    ingress: 'Lead paragraph placeholder.',
     props: [
       { type: 'solderingIron', at: [18.2, -1.4] },
       { type: 'solderSpool', at: [9.2, 1.6], rot: 20 },
@@ -98,9 +99,9 @@ export const slides = [
     ],
   },
   {
-    kicker: 'Komponentit',
-    title: 'Pienet osat,\nisot ideat',
-    ingress: 'Anturi, näyttö, moottori ja säädin riittävät pitkälle.',
+    kicker: 'Section label',
+    title: 'Slide title\nexample',
+    ingress: 'Lead paragraph placeholder that wraps onto a second line when needed.',
     props: [
       { type: 'sensor', at: [5.2, 0.5], lean: 6 },
       { type: 'oled', at: [10.6, 0.7], lean: 16 },
@@ -110,9 +111,9 @@ export const slides = [
     ],
   },
   {
-    kicker: 'Muotoilijan pöytä',
-    title: 'Pöydällä\ntapahtuu',
-    ingress: 'Leikkaa, teippaa, merkitse ja aloita alusta.',
+    kicker: 'Section label',
+    title: 'Slide title\nhere',
+    ingress: 'Lead paragraph placeholder in one line.',
     props: [
       { type: 'marker', at: [8.6, -2.6], rot: -4 },
       { type: 'knife', at: [8.4, 1.8], rot: 5 },
@@ -121,8 +122,8 @@ export const slides = [
     ],
   },
   {
-    kicker: 'Luonnostelu',
-    title: 'Luonnos\nensin',
+    kicker: 'Section label',
+    title: 'Title only\nslide',
     props: [
       { type: 'setSquare', at: [7.0, 0.3], lean: 14 },
       { type: 'compass', at: [13.8, 2.4], rot: 12 },
@@ -130,9 +131,9 @@ export const slides = [
     ],
   },
   {
-    kicker: 'Mallit',
-    title: 'Kokeile\nkäsin',
-    ingress: 'Malli paljastaa ongelmat ajoissa.',
+    kicker: 'Section label',
+    title: 'Last slide\ntitle',
+    ingress: 'Lead paragraph placeholder.',
     props: [
       { type: 'printedPart', at: [6.6, 0.6], rot: 12 },
       { type: 'cardboardModel', at: [16.4, -0.8], rot: -14 },
