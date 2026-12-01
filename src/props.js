@@ -23,7 +23,7 @@ export const propColors = {
   breadboardShade: 0xd3cec2,
   railRed: 0xd3472c,
   railBlue: 0x2f6aa8,
-  led: 0xff4a2b,
+  led: 0xff1a12,
   resistor: 0xd8c298,
   silk: 0xe9efe9,
 };
@@ -326,24 +326,84 @@ export function createProps({ font }) {
     return g;
   }
 
-  /** 5 mm:n LED. mounted = pystyssä kytkentäalustassa, muuten makaa pöydällä. */
-  function led({ color = propColors.led, mounted = false, glow = mounted ? 1.4 : 0.12 } = {}) {
+  // Valokehä: pehmeä säteittäinen liukuma, jota LEDit käyttävät yhteisesti.
+  let haloTexture = null;
+  const halo = () => {
+    if (!haloTexture) {
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const x = c.getContext('2d'), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+      gr.addColorStop(0, 'rgba(255,255,255,1)');
+      gr.addColorStop(0.18, 'rgba(255,255,255,0.55)');
+      gr.addColorStop(0.45, 'rgba(255,255,255,0.12)');
+      gr.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+      haloTexture = new THREE.CanvasTexture(c);
+      haloTexture.colorSpace = THREE.SRGBColorSpace;
+    }
+    return haloTexture;
+  };
+
+  /**
+   * 5 mm:n LED. Linssi on värillistä kirkasta muovia, jonka läpi näkyvät sisällä olevat
+   * jalkakehikko ja siru. Palaessa siru hehkuu, linssi täyttyy valosta ja ympärille tulee
+   * valokehä. g.userData.setGlow(k) säätää kirkkautta (0 = sammunut, 1 = täysi).
+   * mounted = pystyssä kytkentäalustassa, muuten makaa pöydällä.
+   */
+  function led({ color = propColors.led, mounted = false, glow = mounted ? 1 : 0 } = {}) {
     const inner = new THREE.Group();
-    const lens = new THREE.MeshStandardMaterial({
-      color, roughness: 0.25, transparent: true, opacity: mounted ? 0.96 : 0.8,
-      emissive: color, emissiveIntensity: glow,
+    const base = new THREE.Color(color);
+    const lens = new THREE.MeshPhysicalMaterial({
+      color: base.clone().multiplyScalar(0.8), roughness: 0.08, metalness: 0,
+      transparent: true, opacity: 0.7, depthWrite: false,
+      clearcoat: 1, clearcoatRoughness: 0.05, specularIntensity: 1,
+      emissive: base, emissiveIntensity: 0,
     });
     const legs = mounted ? 0.4 : 1.7;
-    inner.add(cyl(0.29, 0.1, lens, 0, legs, 0, 32), cyl(0.25, 0.45, lens, 0, legs + 0.1, 0, 32));
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.25, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), lens);
-    dome.position.y = legs + 0.55;
-    inner.add(dome);
-    inner.add(box(0.05, legs, 0.05, M.steel, -0.127, 0, 0), box(0.05, legs + (mounted ? 0 : 0.25), 0.05, M.steel, 0.127, mounted ? 0 : -0.25, 0));
+    const profile = [[0, 0], [0.29, 0], [0.29, 0.1], [0.25, 0.1], [0.25, 0.55]];
+    for (let i = 1; i <= 10; i++) { const a = (i / 10) * Math.PI / 2; profile.push([0.25 * Math.cos(a), 0.55 + 0.25 * Math.sin(a)]); }
+    const body = new THREE.Mesh(new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 40), lens);
+    body.position.y = legs;
+    body.renderOrder = 2;
+    inner.add(body);
+    // sisäosat: katodin "alasin" ja anodin tolppa, siru ja kultalanka
+    inner.add(box(0.05, legs + 0.38, 0.05, M.steel, -0.127, 0, 0), box(0.05, legs + 0.34, 0.05, M.steel, 0.127, 0, 0));
+    inner.add(box(0.16, 0.1, 0.07, M.steel, -0.09, legs + 0.36, 0), box(0.07, 0.08, 0.07, M.steel, 0.12, legs + 0.32, 0));
+    const coreMat = new THREE.MeshBasicMaterial({ color: base.clone().multiplyScalar(0.25), toneMapped: false });
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), coreMat); // siru ja sen kirkas hehku
+    core.position.set(-0.09, legs + 0.48, 0);
+    inner.add(core);
+    // valokehä linssin kupolin kohdalla, piirretään lisäävänä valona
+    const haloMat = new THREE.SpriteMaterial({
+      map: halo(), color: base,
+      blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0,
+    });
+    const sprite = new THREE.Sprite(haloMat);
+    sprite.position.set(0, legs + 0.5, 0);
+    sprite.scale.setScalar(1.7);
+    sprite.renderOrder = 3;
+    inner.add(sprite);
+    if (!mounted) {
+      inner.add(box(0.05, 0.25, 0.05, M.steel, 0.127, -0.25, 0));
+      inner.rotation.z = -Math.PI / 2; inner.position.set(-1.2, 0.29, 0);
+    }
     const g = new THREE.Group();
-    if (!mounted) { inner.rotation.z = -Math.PI / 2; inner.position.set(-1.2, 0.29, 0); }
     g.add(inner);
-    g.userData.lens = lens;
-    return shadows(g);
+    const hot = base.clone().lerp(new THREE.Color(0xffffff), 0.55);
+    const cold = base.clone().multiplyScalar(0.2);
+    const dim = base.clone().multiplyScalar(0.5), lit = base.clone();
+    g.userData.setGlow = (k) => {
+      lens.color.copy(dim).lerp(lit, k); // sammunut linssi on tummempaa muovia
+      lens.emissiveIntensity = 1.15 * k;
+      lens.opacity = 0.72 + 0.2 * k;
+      coreMat.color.copy(cold).lerp(hot, k);
+      haloMat.opacity = 0.9 * k;
+      sprite.visible = k > 0.01;
+    };
+    g.userData.setGlow(glow);
+    shadows(g);
+    body.castShadow = false;
+    return g;
   }
 
   /** Vastus. mounted = jalat taivutettu kytkentäalustaan (jalkaväli 5 reikää). */
@@ -416,16 +476,12 @@ export function createProps({ font }) {
     r.position.set(BX + (14 - 14.5) * PITCH + PITCH * 2.5 - PITCH * 2, BB_TOP, -0.4 - PITCH * 3);
     g.add(r);
 
-    const colors = [...Array(5).fill(0x2fd36b), ...Array(5).fill(0xffa01a), ...Array(5).fill(0xd1124f)];
-    const lenses = colors.map((color, i) => {
-      const l = led({ color, mounted: true, glow: 0.04 });
+    const colors = [...Array(5).fill(0x22f060), ...Array(5).fill(0xffa200), ...Array(5).fill(0xff1a12)];
+    const leds = colors.map((color, i) => {
+      const l = led({ color, mounted: true, glow: 0 });
       l.position.set(BX + (1 + i * 2 - 14.5) * PITCH, BB_TOP, 0.4 + PITCH * 3);
       g.add(l);
-      const lens = l.userData.lens;
-      lens.userData.on = new THREE.Color(color);
-      lens.userData.off = new THREE.Color(color).multiplyScalar(0.22); // sammunut LED on tumma
-      lens.userData.k = 0;
-      return lens;
+      return { set: l.userData.setGlow, k: 0 };
     });
     // Taso päivittyy 14 kertaa sekunnissa (näyttää välkkyvältä), huippu laskee hitaasti.
     let step = -1, level = 0, peak = 0;
@@ -435,17 +491,14 @@ export function createProps({ font }) {
         step = k;
         const tq = k / 14;
         const beat = Math.pow(Math.max(0, Math.sin(tq * Math.PI * 2 * 1.05)), 6) * 5;
-        const raw = 5 + 3.6 * Math.sin(tq * 2.3) + 2.6 * Math.sin(tq * 5.9 + 1.3) + 2.0 * Math.sin(tq * 11.7 + 0.4) + beat;
+        const raw = 4 + 3.6 * Math.sin(tq * 2.3) + 2.6 * Math.sin(tq * 5.9 + 1.3) + 2.0 * Math.sin(tq * 11.7 + 0.4) + beat;
         level = THREE.MathUtils.clamp(Math.round(raw), 1, 15);
         peak = Math.max(peak - 0.6, level);
       }
-      lenses.forEach((lens, i) => {
+      leds.forEach((d, i) => {
         const on = i < level || i === Math.floor(peak) - 1;
-        const d = lens.userData;
         d.k += ((on ? 1 : 0) - d.k) * 0.6;
-        lens.color.copy(d.off).lerp(d.on, d.k);
-        lens.emissive.copy(d.on);
-        lens.emissiveIntensity = 0.02 + 1.5 * d.k;
+        d.set(d.k);
       });
     };
     return g;
