@@ -34,10 +34,10 @@ const deck = [
     kicker: 'Hands-on session',
     title: 'Prototyping and\nbuilding experiences\nwith AI',
     titleSize: 2.6,
-    ingress: 'An example of design prototyping and documenting AI-native workflows.',
+    ingress: 'Hands-on examples of designing, prototyping and documenting with AI-native workflows.',
     ingressWidth: 17,
     props: [
-      { type: 'pencil', at: [21.8, 14.6], rot: -10, length: 9.5 },
+      { type: 'pencil', at: [23.4, 14.9], rot: -10, length: 9.5 },
       { type: 'sharpener', at: [27.4, 12.6], rot: -14 },
       { type: 'shaving', at: [25.2, 12.0], rot: 40, seed: 2 },
       { type: 'shaving', at: [29.8, 14.4], rot: 200, seed: 5, turns: 0.55 },
