@@ -48,7 +48,7 @@ const deck = [
   {
     kicker: 'About me',
     title: 'About Me',
-    ingress: 'Around 15 years of experience in digital product design. Currently Lead Designer at Futurice, working in a project at Nokia. I enjoy working at all levels from crafting the vision to flow level design. I love to build and craft experiences with AI.',
+    ingress: 'Around 15 years of experience in digital product design. Currently Lead Designer at Futurice, working in a project at Nokia. I enjoy working at all levels from crafting the vision and strategy, to flow level design work. I love to build and craft experiences with AI.',
     ingressWidth: 22,
     props: [
       { type: 'pencil', at: [8.4, 2.4], rot: 5, length: 13 },
