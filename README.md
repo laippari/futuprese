@@ -15,6 +15,12 @@
 - Oura Ring 5 (`ouraRing`) tulee sellaisenaan Oura-projektista (`laippari/Oura`, commit 42f59bf):
   malli, materiaalit ja Ouran rekonstruoitu tuotestudio ovat kansiossa `src/oura/`, ja
   `src/props-oura.js` kokoaa sormuksen esityksen mittakaavaan.
+- Upotukset (`embed` slaididatassa): verkkosivu iframena omassa laatikossaan slaidilla. Viimeisellä
+  slaidilla on koko Talo-sovellus (Hiidenranta, https://laippari.github.io/talo/). Päivästä yöhön
+  -esittely käynnistyy 3D-näkymän vasemman yläkulman aurinkokuvakkeesta; klikkaus laatikon
+  ulkopuolelle palauttaa näppäimet esitykselle. Upotus vaatii verkkoyhteyden, ja se toimii, kun esitys
+  ajetaan omassa selaimessa (`npm run dev`, `npm run preview` tai yksitiedostoversio). claude.ai:n
+  artefaktiesikatselu estää muiden sivujen upotuksen, joten siellä laatikossa näkyy linkki.
 - Rekvisiittana on piirustusvälineitä, muotoilijan työkaluja, elektroniikkaa ja malleja; kaikki
   tyypit on lueteltu tiedoston `src/slides.js` alussa.
 

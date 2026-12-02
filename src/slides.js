@@ -17,6 +17,7 @@
 //                        potentiometer, oled, sensor, battery9v, multimeter, solderingIron, solderSpool
 //          mallit        printBoat, printedPart, cardboardModel, wireframePhone
 //          tuotteet      ouraRing (finish, size, spin, sensors)
+//  - embed = { src, label, box: [x0, y0, x1, y1] } upottaa verkkosivun slaidille (title voi puuttua)
 export const slides = [
   {
     kicker: 'Kicker · Event or venue',
@@ -150,5 +151,12 @@ export const slides = [
     props: [
       { type: 'ouraRing', at: [24.2, -2.0], finish: 'deep-rose', size: 3.2, theme: 0.35 },
     ],
+  },
+  {
+    // Koko Talo-sovellus (Hiidenranta) upotettuna. Päivästä yöhön -esittely käynnistyy
+    // 3D-näkymän vasemman yläkulman aurinkokuvakkeesta. Klikkaus laatikon ulkopuolelle
+    // palauttaa näppäimet esitykselle.
+    kicker: 'Live demo · Hiidenranta',
+    embed: { src: 'https://laippari.github.io/talo/', label: 'Talo – Hiidenranta', box: [3, 3.3, 29, 15.4] },
   },
 ];

@@ -7,6 +7,7 @@ import { loadFont, layoutText, flatMesh, lyingMesh, standingMesh } from './text.
 import { createMat } from './mat.js';
 import { createProps } from './props.js';
 import { slides } from './slides.js';
+import { createEmbed } from './embed.js';
 
 const { degToRad, lerp, clamp, smoothstep } = THREE.MathUtils;
 const canvas = document.getElementById('stage');
@@ -171,16 +172,25 @@ function restSet() {
 function animateTo(target, { arc = true, duration = 1.8 } = {}) {
   anim = { from: { ...pose }, to: target, arc, duration, start: performance.now() };
 }
+// Slaidin ruutukoordinaatti (x 0–32, y 0–18) näytön pikseleiksi, kun kamera on levossa slaidilla.
+const toScreen = (sx, sy) => ({
+  x: window.innerWidth / 2 + ((sx - slide.w / 2) / viewW) * window.innerWidth,
+  y: window.innerHeight / 2 + ((sy - slide.h / 2) / viewH) * window.innerHeight,
+});
+const embed = createEmbed({ slides, toScreen });
+
 function go(i) {
   i = clamp(i, 0, slides.length - 1);
   if (i === current && !overview) return;
   const wasOverview = overview, prev = current;
   current = i; overview = false;
+  embed.prepare(i);
   show([...(wasOverview ? groups.map((g, n) => (g.visible ? n : -1)) : [prev]), i]);
   animateTo(info[i].pose, { arc: !wasOverview, duration: wasOverview ? 1.4 : pose.ring && info[i].pose.ring ? 1.9 : 2.2 });
 }
 function toggleOverview() {
   overview = !overview;
+  embed.prepare(current);
   if (overview) show(restSet());
   animateTo(overview ? overviewPose() : info[current].pose, { arc: false, duration: 1.4 });
 }
@@ -194,7 +204,9 @@ function frame(now) {
     if (t >= 1) { pose = { ...anim.to }; anim = null; show(restSet()); }
     applyPose(pose);
   }
-  renderer.render(scene, camera);
+  // Upotuksen ollessa esillä 3D-näkymä pysyy paikallaan, joten sitä ei piirretä uudelleen:
+  // näytönohjain jää upotetulle sivulle.
+  if (!embed.update(current, !anim && !overview)) renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
 
@@ -286,7 +298,7 @@ async function build() {
     const num = `${String(i + 1).padStart(2, '0')} / ${count}`;
     block(fSemi, s.kicker.toUpperCase(), 0.5, X, 2.0, M.accent, { tracking: 0.14, depth: 0.08 });
     const size = s.titleSize ?? (stage ? 3.0 : 3.2);
-    let y = block(fHeading, s.title, size, X, (stage ? 2.9 : 3.2) + size * 0.72, M.ink, {
+    let y = !s.title ? 2.0 : block(fHeading, s.title, size, X, (stage ? 2.9 : 3.2) + size * 0.72, M.ink, {
       tracking: -0.022, lineHeight: stage ? 1.0 : 0.98, solid: true, depth: 0.6,
     });
     if (s.ingress)
@@ -333,11 +345,16 @@ window.addEventListener('keydown', (e) => {
     else document.documentElement.requestFullscreen?.().catch(() => {});
   }
 });
-canvas.addEventListener('click', (e) => go(current + (e.clientX < window.innerWidth * 0.25 ? -1 : 1)));
+canvas.addEventListener('click', (e) => {
+  // Upotusslaidilla klikkaus laatikon ulkopuolelle vain palauttaa näppäimistön esitykselle.
+  if (embed.isEmbedSlide(current) && !anim) { canvas.focus(); return; }
+  go(current + (e.clientX < window.innerWidth * 0.25 ? -1 : 1));
+});
 
 resize();
 window.addEventListener('resize', () => {
   resize();
+  embed.relayout();
   if (!anim) { pose = overview ? overviewPose() : { ...info[current].pose }; applyPose(pose); }
 });
 pose = { ...info[0].pose };

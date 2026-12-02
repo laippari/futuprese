@@ -19,6 +19,23 @@
         transition: opacity 0.8s; pointer-events: none;
       }
       #hint.gone { opacity: 0; }
+      /* Upotettu sivu omassa laatikossaan slaidilla (src/embed.js). */
+      #embed {
+        position: fixed; display: none; opacity: 0; transition: opacity 0.45s ease;
+        border-radius: 14px; overflow: hidden; background: #0b1410;
+        box-shadow: 0 0 0 1px rgba(245, 242, 234, 0.14), 0 24px 60px rgba(0, 0, 0, 0.45);
+      }
+      #embed.shown { display: block; opacity: 1; animation: embed-in 0.45s ease; }
+      @keyframes embed-in { from { opacity: 0; } to { opacity: 1; } }
+      #embed iframe { display: block; width: 100%; height: 100%; border: 0; }
+      .embed-fallback {
+        height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 12px;
+        padding: 0 8%; font: 400 15px/1.5 system-ui, sans-serif; color: #d3ddd3;
+      }
+      .embed-fallback p { margin: 0; max-width: 52ch; }
+      .embed-fallback .embed-title { font-weight: 600; font-size: 18px; color: #f5f2ea; }
+      .embed-fallback a { color: #f0b44c; font-weight: 600; }
+      @media (prefers-reduced-motion: reduce) { #embed, #embed.shown { transition: none; animation: none; } }
     </style>
   </head>
   <body>
