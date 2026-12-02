@@ -1,5 +1,3 @@
-// Englanninkielinen täyteteksti – korvataan oikealla sisällöllä.
-//
 // Ensimmäinen slaidi on "flat": teksti makaa alustalla ja kamera katsoo suoraan ylhäältä.
 // Muut ovat "stage": alusta on pöytänä ruudun alareunassa ja teksti seisoo sen päällä
 // yhdessä pystytasossa kuin tavallinen slaidi.
@@ -18,21 +16,120 @@
 //          mallit        printBoat, printedPart, cardboardModel, wireframePhone
 //          tuotteet      ouraRing (finish, size, spin, sensors)
 //  - embed = { src, label, box: [x0, y0, x1, y1] } upottaa verkkosivun slaidille (title voi puuttua)
-export const slides = [
+// Pohjat (slaidin kentät):
+//  kicker, title, ingress, body           perusteksti (title voi puuttua)
+//  align: 'center'                        otsikko ja ingressi keskitettyinä
+//  bullets: [..]                          lista ingressin alla
+//  columns: [{ num, heading, items }]     kaksi saraketta otsikon alla
+//  aside: { label, lines }                oikea palsta (esim. asiakkaat)
+//  image: { src, box }                    kuva omassa kehyksessään, box = [x0, y0, x1, y1]
+//  embed: { src, label, box }             verkkosivu iframena omassa laatikossaan
+//  interactive: true                      rekvisiittaa voi pyörittää ja zoomata (Oura-sormus)
+//  hint                                   ohjeteksti, joka näytetään hetken slaidille tultaessa
+import hiidenranta from './assets/hiidenranta.webp?url';
+
+const deck = [
   {
-    kicker: 'Kicker · Event or venue',
-    title: 'Talk title\ngoes here',
-    titleSize: 3.9,
-    ingress: 'Lead paragraph placeholder: one or two sentences that tell what the talk is about.',
+    kicker: 'Hands-on session',
+    title: 'Prototyping and\nbuilding experiences\nwith AI',
+    titleSize: 2.6,
+    ingress: 'An example of design prototyping and documenting AI-native workflows.',
+    ingressWidth: 17,
     props: [
-      { type: 'pencil', at: [26.2, 3.5], rot: 18, length: 9.5 },
-      { type: 'sharpener', at: [27.6, 13.2], rot: -14 },
-      { type: 'shaving', at: [25.4, 12.4], rot: 40, seed: 2 },
-      { type: 'shaving', at: [29.6, 14.6], rot: 200, seed: 5, turns: 0.55 },
-      { type: 'resistor', at: [22.6, 11.9], rot: 32 },
-      { type: 'led', at: [23.4, 14.3], rot: -18 },
+      { type: 'pencil', at: [21.8, 14.6], rot: -10, length: 9.5 },
+      { type: 'sharpener', at: [27.4, 12.6], rot: -14 },
+      { type: 'shaving', at: [25.2, 12.0], rot: 40, seed: 2 },
+      { type: 'shaving', at: [29.8, 14.4], rot: 200, seed: 5, turns: 0.55 },
+      { type: 'resistor', at: [21.6, 12.4], rot: 32 },
+      { type: 'led', at: [24.6, 13.9], rot: -18 },
     ],
   },
+  {
+    kicker: 'About me',
+    title: 'Ville Laiho',
+    ingress: 'Lead designer at Futurice. Around 15 years of experience in digital product design.',
+    ingressWidth: 15,
+    body: 'Description placeholder: a few lines about background, focus areas and ways of working.',
+    bodyWidth: 15,
+    aside: { label: 'Recent clients', lines: ['Kempower', 'Neste', 'Nokia'] },
+    props: [
+      { type: 'pencil', at: [8.4, 2.4], rot: 5, length: 13 },
+      { type: 'ruler', at: [25.0, -1.6], rot: -4 },
+    ],
+  },
+  {
+    kicker: 'Today',
+    title: 'A hands-on\nclient case',
+    ingress: 'How I work in a real client project, from the first prototype to documented features.',
+    ingressWidth: 17,
+    props: [
+      { type: 'circuit', at: [22.6, -1.4], rot: -5 },
+      { type: 'resistor', at: [6.2, 2.4], rot: 18 },
+    ],
+  },
+  {
+    kicker: 'The project',
+    title: 'Prototype first',
+    ingress: 'Instead of static mockups, we went straight into a working prototype.',
+    ingressWidth: 17,
+    bullets: [
+      'A digital content tool and CMS',
+      'For an electric vehicle charging business',
+      'Designed, built and documented with AI',
+    ],
+    props: [
+      { type: 'wireframePhone', at: [26.6, -3.0], rot: -12, scale: 0.85 },
+      { type: 'marker', at: [10.0, 2.6], rot: -4 },
+    ],
+  },
+  {
+    kicker: 'Why it matters',
+    title: 'Two breakthroughs',
+    titleSize: 2.6,
+    columns: [
+      {
+        num: '01',
+        heading: 'Guideline-true\nprototypes',
+        items: ['Follows the design guidelines, reliably and consistently', 'User flows written into Figma with the design system’s own components'],
+      },
+      {
+        num: '02',
+        heading: 'Automated design\nchangelog',
+        items: ['Every release documented at a consistent level', 'Video clips of each feature, generated automatically for stakeholders and developers'],
+      },
+    ],
+  },
+  {
+    kicker: 'What changed',
+    align: 'center',
+    title: 'Opus 5.5 +\na design system',
+    ingress: 'A capable model working inside a high-quality design system made this reliable for the first time.',
+    ingressWidth: 20,
+  },
+  {
+    kicker: 'Experience examples',
+    align: 'center',
+    title: 'Experience\nexamples',
+    ingress: 'Explorative work built with heavy utilization of Claude Opus 5.5 and Fable 5.2 models.',
+    ingressWidth: 19,
+  },
+  {
+    kicker: 'Example 01 · Hiidenranta',
+    image: { src: hiidenranta, box: [4.42, 3.2, 27.58, 16.0] },
+  },
+  {
+    kicker: 'Example 02 · Oura Ring 5',
+    interactive: true,
+    hint: 'Drag or scroll to rotate · pinch to zoom · double-click to reset',
+    props: [
+      { type: 'ouraRing', at: [16, -2.0], finish: 'deep-rose', size: 4.4, float: 6.6, theme: 0.35 },
+    ],
+  },
+];
+
+// Mallislaidit: kaikki rekvisiitta ja pohjat täytetekstillä. Näkyvät esityksen lopussa
+// osoitteella ?templates.
+const templates = [
   {
     kicker: 'Section label',
     title: 'Slide title\non two lines',
@@ -160,3 +257,6 @@ export const slides = [
     embed: { src: 'https://laippari.github.io/talo/', label: 'Talo – Hiidenranta', box: [3, 3.3, 29, 15.4] },
   },
 ];
+
+const showTemplates = typeof location !== 'undefined' && new URLSearchParams(location.search).has('templates');
+export const slides = showTemplates ? [...deck, ...templates] : deck;

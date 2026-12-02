@@ -20,9 +20,10 @@ export function createOuraProps({ renderer }) {
    * size:   suurennos oikeasta koosta (1 = sisähalkaisija 20,2 mm)
    * spin:   kierroksia minuutissa pystyakselin ympäri (0 = paikallaan)
    * sensors: sensorien valot sisäpinnalla (vihreä syke / punainen + IR vuorotellen)
-   * Sormus seisoo reunallaan pöydällä, sensorit alhaalla.
+   * float:  jos annettu, sormus leijuu keskipisteensä ollessa tällä korkeudella (cm) ja sitä voi
+   *         pyörittää vapaasti (userData.interactive); muuten se seisoo reunallaan pöydällä.
    */
-  function ouraRing({ finish = 'deep-rose', size = 1, spin = 2.5, sensors = true, theme = 1 } = {}) {
+  function ouraRing({ finish = 'deep-rose', size = 1, spin = 2.5, sensors = true, theme = 1, float = null } = {}) {
     studio ??= createStudio(renderer, 512, 'oura');
     const envTexture = studio.texture;
 
@@ -66,23 +67,63 @@ export function createOuraProps({ renderer }) {
     mesh(buildRecessPatch({ surface: 'bore', R: Ri, thetaC: Math.PI, hA: F.pad.halfLength, hB: F.pad.halfWidth, rc: F.pad.corner, margin: patchMargin, depth: F.pad.depth, bevel: F.pad.bevel, floorMark: 1, sOf: (z) => z, L: profile.length, Rf: profile.innerRadiusAt }), mats.innerPatch);
     mesh(buildRecessPatch({ surface: 'outer', R: Ro, thetaC: 0, hA: F.mark.halfLength, hB: F.mark.halfWidth, rc: F.mark.corner, margin: patchMargin, depth: F.mark.depth, bevel: F.mark.bevel, floorMark: 0.5, sOf: (z) => profile.sOuterMid - z, L: profile.length, Rf: profile.outerRadiusAt }), mats.outerPatch);
 
-    // mm → cm ja suurennos; sormus seisoo ulkoreunansa varassa pöydällä
+    // mm → cm ja suurennos
     const k = 0.1 * size;
     ring.scale.setScalar(k);
-    ring.position.y = Ro * k;
     const turntable = new THREE.Group();
-    turntable.add(ring);
-
+    const spinner = new THREE.Group(); // sormuksen asento; pyörii keskipisteensä ympäri
+    spinner.add(ring);
+    turntable.add(spinner);
     const lights = new SensorLights(mats.sensor);
     lights.set(sensors);
-    let last = null;
+    const spinRate = (spin * Math.PI * 2) / 60; // rad/s
+
+    if (float == null) {
+      // seisoo ulkoreunansa varassa pöydällä ja pyörii pystyakselin ympäri
+      spinner.position.y = Ro * k;
+      let last = null;
+      turntable.userData.tick = (t) => {
+        const dt = last == null ? 0 : Math.min(0.1, t - last);
+        last = t;
+        turntable.rotation.y += dt * spinRate;
+        lights.update(dt);
+      };
+      return turntable;
+    }
+
+    // Leijuva, vapaasti pyöriteltävä sormus. Alkuasento kuten Ouran tuotekuvassa: kallistettu
+    // kameraa kohti, jolloin reiän sisäpinta ja sensorit näkyvät.
+    spinner.position.y = float;
+    const home = new THREE.Quaternion().setFromEuler(new THREE.Euler(THREE.MathUtils.degToRad(33.5), THREE.MathUtils.degToRad(-28), 0, 'YXZ'));
+    spinner.quaternion.copy(home);
+    const qa = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
+    let vx = spinRate, vy = 0, pendX = 0, pendY = 0, touched = -1e9, last = null;
+    const turn = (yaw, pitch) => {
+      spinner.quaternion.premultiply(qa.setFromAxisAngle(Y, yaw)).premultiply(qa.setFromAxisAngle(X, pitch)).normalize();
+    };
     turntable.userData.tick = (t) => {
       const dt = last == null ? 0 : Math.min(0.1, t - last);
       last = t;
-      turntable.rotation.y += (dt * spin * Math.PI * 2) / 60;
+      if (pendX || pendY) {
+        // käyttäjän liike: käännetään heti ja otetaan nopeus talteen heittoa varten
+        turn(pendX, pendY);
+        if (dt > 0) { vx = vx * 0.5 + (pendX / dt) * 0.5; vy = vy * 0.5 + (pendY / dt) * 0.5; }
+        pendX = pendY = 0;
+        touched = t;
+      } else {
+        const idle = t - touched > 2.5;
+        const decay = Math.exp(-dt / 0.45);
+        vx = idle ? vx + (spinRate - vx) * (1 - Math.exp(-dt / 1.2)) : vx * decay;
+        vy *= decay;
+        turn(vx * dt, vy * dt);
+      }
       lights.update(dt);
     };
-    turntable.userData.ouraRing = true;
+    turntable.userData.interactive = {
+      rotate(dx, dy) { pendX += dx; pendY += dy; },
+      reset() { spinner.quaternion.copy(home); vx = spinRate; vy = 0; },
+      center: (out) => spinner.getWorldPosition(out),
+    };
     return turntable;
   }
 
