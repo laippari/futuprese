@@ -94,30 +94,6 @@ const deck = [
       { type: 'marker', at: [10.0, 2.6], rot: -4 },
     ],
   },
-  {
-    kicker: 'Why it matters',
-    title: 'Two breakthroughs',
-    titleSize: 2.6,
-    columns: [
-      {
-        num: '01',
-        heading: 'Guideline-true\nprototypes',
-        items: ['Follows the design guidelines, reliably and consistently', 'User flows written into Figma with the design system’s own components'],
-      },
-      {
-        num: '02',
-        heading: 'Automated design\nchangelog',
-        items: ['Every release documented at a consistent level', 'Video clips of each feature, generated automatically for stakeholders and developers'],
-      },
-    ],
-  },
-  {
-    kicker: 'What changed',
-    align: 'center',
-    title: 'Opus 5.5 +\na design system',
-    ingress: 'A capable model working inside a high-quality design system made this reliable for the first time.',
-    ingressWidth: 20,
-  },
 ];
 
 // Mallislaidit: kaikki rekvisiitta ja pohjat täytetekstillä. Näkyvät esityksen lopussa
