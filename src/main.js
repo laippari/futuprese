@@ -49,7 +49,8 @@ let stageIndex = 0;
 const info = slides.map((s, i) => {
   if ((s.mode ?? (i === 0 ? 'flat' : 'stage')) === 'flat')
     return { mode: 'flat', pose: { x: 0, y: 0, z: 0, tilt: 0, azi: 0, zoom: 1, fov: FLAT_FOV } };
-  const k = stageIndex++, azi = k * QUARTER;
+  // Kulma pienenee slaidi slaidilta, jolloin seuraava slaidi tulee oikealta ja nykyinen poistuu vasemmalle.
+  const k = stageIndex++, azi = -k * QUARTER;
   return {
     mode: 'stage', k, azi,
     pose: {
