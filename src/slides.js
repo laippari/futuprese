@@ -47,12 +47,9 @@ const deck = [
   },
   {
     kicker: 'About me',
-    title: 'Ville Laiho',
-    ingress: 'Lead designer at Futurice. Around 15 years of experience in digital product design.',
-    ingressWidth: 15,
-    body: 'Description placeholder: a few lines about background, focus areas and ways of working.',
-    bodyWidth: 15,
-    aside: { label: 'Recent clients', lines: ['Kempower', 'Neste', 'Nokia'] },
+    title: 'About Me',
+    ingress: 'Around 15 years of experience in digital product design. Currently Lead Designer at Futurice, working in a project at Nokia. I enjoy working at all levels from crafting the vision to flow level design. I love to build and craft experiences with AI.',
+    ingressWidth: 22,
     props: [
       { type: 'pencil', at: [8.4, 2.4], rot: 5, length: 13 },
       { type: 'ruler', at: [25.0, -1.6], rot: -4 },
