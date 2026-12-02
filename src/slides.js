@@ -66,21 +66,6 @@ const deck = [
     ],
   },
   {
-    kicker: 'The project',
-    title: 'Prototype first',
-    ingress: 'Instead of static mockups, we went straight into a working prototype.',
-    ingressWidth: 17,
-    bullets: [
-      'A digital content tool and CMS',
-      'For an electric vehicle charging business',
-      'Designed, built and documented with AI',
-    ],
-    props: [
-      { type: 'wireframePhone', at: [26.6, -3.0], rot: -12, scale: 0.85 },
-      { type: 'marker', at: [10.0, 2.6], rot: -4 },
-    ],
-  },
-  {
     kicker: 'Why it matters',
     title: 'Two breakthroughs',
     titleSize: 2.6,
@@ -121,6 +106,21 @@ const deck = [
     hint: 'Drag or scroll to rotate · pinch to zoom · double-click to reset',
     props: [
       { type: 'ouraRing', at: [16, -2.0], finish: 'deep-rose', size: 4.4, float: 6.6, theme: 0.35 },
+    ],
+  },
+  {
+    kicker: 'The project',
+    title: 'Prototype first',
+    ingress: 'Instead of static mockups, we went straight into a working prototype.',
+    ingressWidth: 17,
+    bullets: [
+      'A digital content tool and CMS',
+      'For an electric vehicle charging business',
+      'Designed, built and documented with AI',
+    ],
+    props: [
+      { type: 'wireframePhone', at: [26.6, -3.0], rot: -12, scale: 0.85 },
+      { type: 'marker', at: [10.0, 2.6], rot: -4 },
     ],
   },
 ];
