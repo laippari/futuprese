@@ -29,6 +29,10 @@ npm install
 npm run dev
 ```
 
+Julkaistu esitys: https://laippari.github.io/futuprese/ (jokainen `main`-haaran push julkaisee
+uuden version, `.github/workflows/pages.yml`; kertaluonteinen asetus: Settings → Pages → Source →
+GitHub Actions).
+
 Näppäimet: `→` / välilyönti seuraava, `←` edellinen, `O` yleiskuva, `F` koko ruutu.
 
 - `src/slides.js` – slaidien sisältö
