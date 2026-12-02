@@ -20,6 +20,8 @@
 //  kicker                                 muistiinpano slaidin aiheesta (ei näy; paikalla on logo)
 //  title, ingress, body                   perusteksti (title voi puuttua)
 //  align: 'center'                        otsikko ja ingressi keskitettyinä
+//  ingressSize                            ingressin koko (oletus 0.95)
+//  link                                   pieni korostettu rivi tekstin alla (esim. LinkedIn)
 //  bullets: [..]                          lista ingressin alla
 //  columns: [{ num, heading, items }]     kaksi saraketta otsikon alla
 //  aside: { label, lines }                oikea palsta (esim. asiakkaat)
@@ -49,7 +51,9 @@ const deck = [
     kicker: 'About me',
     title: 'About Me',
     ingress: 'Around 15 years of experience in digital product design. Currently Lead Designer at Futurice, working in a project at Nokia. I enjoy working at all levels from crafting the vision and strategy, to flow level design work. I love to build and craft experiences with AI.',
-    ingressWidth: 25,
+    ingressSize: 0.78,
+    ingressWidth: 21,
+    link: 'linkedin.com/in/vlaiho',
     props: [
       { type: 'pencil', at: [7.4, 2.4], rot: 5, length: 11 },
       { type: 'circuit', at: [22.9, -0.8], rot: -5, scale: 0.85 },
@@ -69,9 +73,9 @@ const deck = [
   {
     kicker: 'Example 02 · Oura Ring 5',
     interactive: true,
-    hint: 'Drag or scroll to rotate · pinch to zoom · double-click to reset',
+    hint: 'Drag or scroll to rotate · pinch to zoom · double-click to reset · Explode and Light below',
     props: [
-      { type: 'ouraRing', at: [16, -2.0], finish: 'deep-rose', size: 4.4, float: 6.6, theme: 0.35 },
+      { type: 'ouraRing', at: [16, -2.0], finish: 'deep-rose', size: 4.4, float: 6.6, theme: 0.35, halo: true },
     ],
   },
   {

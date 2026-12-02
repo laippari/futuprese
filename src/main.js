@@ -234,6 +234,31 @@ canvas.addEventListener('dblclick', () => {
   if (it) { it.reset(); zoomTarget = 1; }
 });
 
+// Esineen ohjauspainikkeet (esim. Oura: Explode, Light) slaidin alareunassa, kun kamera on levossa.
+const controlsEl = document.createElement('div');
+controlsEl.id = 'prop-controls';
+document.body.appendChild(controlsEl);
+let controlsFor = null;
+function updateControls() {
+  const it = interact();
+  const want = it?.controls ? it : null;
+  if (want === controlsFor) return;
+  controlsFor = want;
+  controlsEl.replaceChildren();
+  controlsEl.classList.toggle('shown', !!want);
+  if (!want) return;
+  for (const c of Object.values(want.controls)) {
+    if (!c) continue;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = c.label;
+    const sync = () => b.setAttribute('aria-pressed', String(c.get()));
+    b.addEventListener('click', (e) => { e.stopPropagation(); c.set(!c.get()); sync(); canvas.focus(); });
+    sync();
+    controlsEl.appendChild(b);
+  }
+}
+
 // Slaidin oma ohjeteksti näytetään hetken, kun slaidille saavutaan.
 const hintEl = document.getElementById('hint');
 let hintTimer = null;
@@ -280,6 +305,7 @@ function frame(now) {
   }
   // Upotuksen ollessa esillä 3D-näkymä pysyy paikallaan, joten sitä ei piirretä uudelleen:
   // näytönohjain jää upotetulle sivulle.
+  updateControls();
   if (!embed.update(current, !anim && !overview)) renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
@@ -381,10 +407,14 @@ async function build() {
     let y = !s.title ? 2.0 : block(fHeading, s.title, size, TX, titleTop + size * 0.72, M.ink, {
       tracking: -0.022, lineHeight: stage ? 1.0 : 0.98, solid: true, depth: 0.6, align: textAlign,
     });
-    if (s.ingress)
-      y = block(fMedium, s.ingress, 0.95, TX, y + (stage ? 1.8 : 1.9), M.soft, {
+    if (s.ingress) {
+      const iz = s.ingressSize ?? 0.95;
+      y = block(fMedium, s.ingress, iz, TX, y + (stage ? 1.8 : 1.9) * (0.5 + iz / 1.9), M.soft, {
         lineHeight: 1.32, maxWidth: s.ingressWidth ?? 21, tracking: -0.005, depth: 0.12, align: textAlign,
       });
+    }
+    // Pieni korostettu rivi tekstin alla (esim. LinkedIn-profiili)
+    if (s.link) y = block(fSemi, s.link, 0.55, TX, y + 1.6, M.accent, { tracking: 0.04, depth: 0.08, align: textAlign });
     if (s.body) y = block(fBody, s.body, 0.6, X, y + 1.35, M.muted, { lineHeight: 1.5, maxWidth: s.bodyWidth ?? 22, depth: 0.08 });
 
     // Pieni pystysuora merkki listan riville (vain lavalla)

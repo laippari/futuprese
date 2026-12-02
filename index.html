@@ -19,6 +19,22 @@
         transition: opacity 0.8s; pointer-events: none;
       }
       #hint.gone { opacity: 0; }
+      /* Esineen ohjauspainikkeet (src/main.js, updateControls) */
+      #prop-controls {
+        position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%);
+        display: none; gap: 10px;
+      }
+      #prop-controls.shown { display: flex; animation: controls-in 0.4s ease; }
+      @keyframes controls-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+      #prop-controls button {
+        font: 500 14px/1 system-ui, sans-serif; letter-spacing: 0.04em; cursor: pointer;
+        color: #f5f2ea; background: rgba(245, 242, 234, 0.08); border: 1px solid rgba(245, 242, 234, 0.28);
+        padding: 11px 20px; border-radius: 99px; transition: background 0.2s, color 0.2s, border-color 0.2s;
+      }
+      #prop-controls button:hover { background: rgba(245, 242, 234, 0.16); }
+      #prop-controls button[aria-pressed="true"] { background: #f5f2ea; color: #0f241b; border-color: #f5f2ea; }
+      #prop-controls button:focus-visible { outline: 2px solid #f0b44c; outline-offset: 3px; }
+      @media (prefers-reduced-motion: reduce) { #prop-controls.shown { animation: none; } }
       /* Upotettu sivu omassa laatikossaan slaidilla (src/embed.js). */
       #embed {
         position: fixed; display: none; opacity: 0; transition: opacity 0.45s ease;
