@@ -37,8 +37,12 @@ const deck = [
     ingress: 'Hands-on examples of designing, prototyping and documenting with AI-native workflows.',
     ingressWidth: 17,
     props: [
-      { type: 'circuit', at: [24.7, 13.4], rot: -4, scale: 0.72 },
-      { type: 'resistor', at: [21.0, 9.4], rot: 28 },
+      { type: 'pencil', at: [23.4, 14.9], rot: -10, length: 9.5 },
+      { type: 'sharpener', at: [27.4, 12.6], rot: -14 },
+      { type: 'shaving', at: [25.2, 12.0], rot: 40, seed: 2 },
+      { type: 'shaving', at: [29.8, 14.4], rot: 200, seed: 5, turns: 0.55 },
+      { type: 'resistor', at: [21.6, 12.4], rot: 32 },
+      { type: 'led', at: [24.6, 13.9], rot: -18 },
     ],
   },
   {
@@ -47,8 +51,8 @@ const deck = [
     ingress: 'Around 15 years of experience in digital product design. Currently Lead Designer at Futurice, working in a project at Nokia. I enjoy working at all levels from crafting the vision and strategy, to flow level design work. I love to build and craft experiences with AI.',
     ingressWidth: 25,
     props: [
-      { type: 'pencil', at: [8.4, 2.4], rot: 5, length: 13 },
-      { type: 'ruler', at: [25.0, -1.6], rot: -4 },
+      { type: 'pencil', at: [7.4, 2.4], rot: 5, length: 11 },
+      { type: 'circuit', at: [22.9, -0.8], rot: -5, scale: 0.85 },
     ],
   },
   {
