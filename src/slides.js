@@ -37,12 +37,8 @@ const deck = [
     ingress: 'Hands-on examples of designing, prototyping and documenting with AI-native workflows.',
     ingressWidth: 17,
     props: [
-      { type: 'pencil', at: [23.4, 14.9], rot: -10, length: 9.5 },
-      { type: 'sharpener', at: [27.4, 12.6], rot: -14 },
-      { type: 'shaving', at: [25.2, 12.0], rot: 40, seed: 2 },
-      { type: 'shaving', at: [29.8, 14.4], rot: 200, seed: 5, turns: 0.55 },
-      { type: 'resistor', at: [21.6, 12.4], rot: 32 },
-      { type: 'led', at: [24.6, 13.9], rot: -18 },
+      { type: 'circuit', at: [24.7, 13.4], rot: -4, scale: 0.72 },
+      { type: 'resistor', at: [21.0, 9.4], rot: 28 },
     ],
   },
   {
@@ -80,8 +76,8 @@ const deck = [
     ingress: 'How I work in a real client project, from the first prototype to documented features.',
     ingressWidth: 17,
     props: [
-      { type: 'circuit', at: [22.6, -1.4], rot: -5 },
-      { type: 'resistor', at: [6.2, 2.4], rot: 18 },
+      { type: 'sketchpad', at: [24.6, -2.6], rot: -6, scale: 0.9 },
+      { type: 'pencil', at: [10.5, 2.4], rot: 6, length: 13 },
     ],
   },
   {
