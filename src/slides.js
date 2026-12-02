@@ -86,7 +86,7 @@ const deck = [
   },
   {
     kicker: 'The project',
-    title: 'About the\nexperience',
+    title: 'About the\nproduct',
     ingress: 'A digital content tool and publishing platform enabling physical interaction.',
     ingressWidth: 17,
     props: [
