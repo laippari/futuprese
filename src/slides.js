@@ -17,7 +17,8 @@
 //          tuotteet      ouraRing (finish, size, spin, sensors)
 //  - embed = { src, label, box: [x0, y0, x1, y1] } upottaa verkkosivun slaidille (title voi puuttua)
 // Pohjat (slaidin kentät):
-//  kicker, title, ingress, body           perusteksti (title voi puuttua)
+//  kicker                                 muistiinpano slaidin aiheesta (ei näy; paikalla on logo)
+//  title, ingress, body                   perusteksti (title voi puuttua)
 //  align: 'center'                        otsikko ja ingressi keskitettyinä
 //  bullets: [..]                          lista ingressin alla
 //  columns: [{ num, heading, items }]     kaksi saraketta otsikon alla

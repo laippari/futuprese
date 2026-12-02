@@ -19,7 +19,8 @@
   (mallislaidi). Upotus vaatii verkkoyhteyden ja toimii, kun esitys ajetaan omassa selaimessa;
   claude.ai:n artefaktiesikatselu estää muiden sivujen upotuksen, joten siellä näkyy linkki.
 - Oura-slaidilla sormusta voi pyörittää vetämällä tai kahden sormen pyyhkäisyllä, zoomata
-  nipistämällä ja palauttaa kaksoisklikkauksella.
+  nipistämällä ja palauttaa kaksoisklikkauksella. Zoomaus tuo vain sormuksen lähemmäs; slaidi ja
+  selainsivu eivät zoomaa.
 - Slaidien sisältö ja pohjat ovat tiedostossa `src/slides.js`. Mallislaidit (kaikki rekvisiitta ja
   pohjat täytetekstillä) näkyvät esityksen lopussa osoitteella `?templates`.
 

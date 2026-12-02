@@ -119,10 +119,14 @@ export function createOuraProps({ renderer }) {
       }
       lights.update(dt);
     };
+    const homePos = spinner.position.clone();
     turntable.userData.interactive = {
       rotate(dx, dy) { pendX += dx; pendY += dy; },
       reset() { spinner.quaternion.copy(home); vx = spinRate; vy = 0; },
-      center: (out) => spinner.getWorldPosition(out),
+      // lepoasennon keskipiste maailmankoordinaateissa
+      home: (out) => turntable.localToWorld(out.copy(homePos)),
+      // siirtää sormuksen keskipisteen (maailmankoordinaatit); zoomaus tuo sen kohti kameraa
+      moveTo(world) { spinner.position.copy(turntable.worldToLocal(world.clone())); },
     };
     return turntable;
   }

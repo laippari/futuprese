@@ -180,18 +180,24 @@ const toScreen = (sx, sy) => ({
 const embed = createEmbed({ slides, toScreen });
 
 // ── Pyöriteltävä rekvisiitta (interactive) ──────────────────────────────
-// Vetäminen tai kahden sormen pyyhkäisy pyörittää, nipistys (ctrl + rulla) zoomaa kohti esinettä,
-// kaksoisklikkaus palauttaa. Toimii vain, kun kamera on levossa interaktiivisella slaidilla.
+// Vetäminen tai kahden sormen pyyhkäisy pyörittää, nipistys zoomaa, kaksoisklikkaus palauttaa.
+// Zoomaus koskee vain esinettä: se liikkuu suoraan kohti kameraa, jolloin se kasvaa ruudulla
+// mutta pysyy samassa kohdassa, eikä slaidi itse muutu.
 let zoomI = 1, zoomTarget = 1, dragging = null;
-const focus = new THREE.Vector3();
+const ZOOM_MAX = 3;
+const homeC = new THREE.Vector3(), moved = new THREE.Vector3();
 const interact = () => (!anim && !overview ? info[current].interact : null);
-function zoomedPose() {
-  const base = info[current].pose, it = info[current].interact;
+function applyObjectZoom(it) {
   zoomI += (zoomTarget - zoomI) * 0.18;
   if (Math.abs(zoomTarget - zoomI) < 1e-4) zoomI = zoomTarget;
-  it.center(focus);
-  const f = 1 - 1 / zoomI;
-  return { ...base, x: lerp(base.x, focus.x, f), y: lerp(base.y, focus.y, f), z: lerp(base.z, focus.z, f), zoom: zoomI };
+  it.home(homeC);
+  // etäisyys kamerasta jaetaan zoomilla: näennäinen koko kasvaa samassa suhteessa
+  it.moveTo(moved.copy(homeC).lerp(camera.position, 1 - 1 / zoomI));
+}
+function resetObjectZoom(i) {
+  const it = info[i]?.interact;
+  if (it) it.moveTo(it.home(homeC));
+  zoomTarget = zoomI = 1;
 }
 canvas.addEventListener('pointerdown', (e) => {
   if (!interact() || e.button !== 0) return;
@@ -209,9 +215,19 @@ canvas.addEventListener('wheel', (e) => {
   const it = interact();
   if (!it) return;
   e.preventDefault();
-  if (e.ctrlKey) zoomTarget = clamp(zoomTarget * Math.exp(-e.deltaY * 0.012), 1, 4);
+  if (e.ctrlKey) zoomTarget = clamp(zoomTarget * Math.exp(-e.deltaY * 0.012), 1, ZOOM_MAX);
   else it.rotate(-e.deltaX * 0.004, -e.deltaY * 0.004);
 }, { passive: false });
+// Nipistys ei koskaan zoomaa itse sivua: Chrome ja Firefox lähettävät sen ctrl + rullana,
+// Safari omina gesture-tapahtuminaan.
+window.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+let gestureStart = 1;
+window.addEventListener('gesturestart', (e) => { e.preventDefault(); gestureStart = zoomTarget; });
+window.addEventListener('gesturechange', (e) => {
+  e.preventDefault();
+  if (interact()) zoomTarget = clamp(gestureStart * e.scale, 1, ZOOM_MAX);
+});
+window.addEventListener('gestureend', (e) => e.preventDefault());
 canvas.addEventListener('dblclick', () => {
   const it = interact();
   if (it) { it.reset(); zoomTarget = 1; }
@@ -232,14 +248,15 @@ function go(i) {
   i = clamp(i, 0, slides.length - 1);
   if (i === current && !overview) return;
   const wasOverview = overview, prev = current;
+  resetObjectZoom(current);
   current = i; overview = false;
-  zoomTarget = zoomI = 1;
   dragging = null;
   embed.prepare(i);
   show([...(wasOverview ? groups.map((g, n) => (g.visible ? n : -1)) : [prev]), i]);
   animateTo(info[i].pose, { arc: !wasOverview, duration: wasOverview ? 1.4 : pose.ring && info[i].pose.ring ? 1.9 : 2.2 });
 }
 function toggleOverview() {
+  resetObjectZoom(current);
   overview = !overview;
   embed.prepare(current);
   if (overview) show(restSet());
@@ -258,8 +275,7 @@ function frame(now) {
     }
     applyPose(pose);
   } else if (interact() && (zoomI !== 1 || zoomTarget !== 1)) {
-    pose = zoomedPose();
-    applyPose(pose);
+    applyObjectZoom(interact());
   }
   // Upotuksen ollessa esillä 3D-näkymä pysyy paikallaan, joten sitä ei piirretä uudelleen:
   // näytönohjain jää upotetulle sivulle.
@@ -353,7 +369,7 @@ async function build() {
 
     const X = 2;
     const num = `${String(i + 1).padStart(2, '0')} / ${count}`;
-    block(fSemi, s.kicker.toUpperCase(), 0.5, X, 2.0, M.accent, { tracking: 0.14, depth: 0.08 });
+    // Yläotsikon paikalla on Futurice-logo (kicker-teksti jää slaididataan muistiinpanoksi).
 
     // Otsikko ja ingressi: vasemmalle tai keskitettyinä (align: 'center')
     const center = s.align === 'center';
@@ -433,14 +449,15 @@ async function build() {
       plane.add(frameMesh, pic);
     }
 
-    const logo = new THREE.Mesh(logoGeometry(0.58), mLogo);
+    const LOGO_H = 0.62, logoW = (LOGO_H * 116) / 24; // logon viewBox 116 × 24
+    const logo = new THREE.Mesh(logoGeometry(LOGO_H), mLogo);
     if (stage) {
       block(fMedium, num, 0.45, slide.w - X, 2.0, M.muted, { align: 'right', tracking: 0.06, depth: 0.07 });
-      logo.position.set(0, BASE_Y - 2.0, 0);
+      logo.position.set(X + logoW / 2 - slide.w / 2, BASE_Y - 2.0, 0);
       plane.add(logo);
     } else {
       logo.geometry.rotateX(-Math.PI / 2);
-      logo.position.set(slide.w / 2, 0.012, 16.6);
+      logo.position.set(X + logoW / 2, 0.012, 2.0);
       logo.receiveShadow = true;
       g.add(logo);
       block(fMedium, num, 0.45, X, 16.6, M.muted, { tracking: 0.06 });
