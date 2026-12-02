@@ -16,6 +16,7 @@
 //          elektroniikka circuit, devboard, breadboard, wifiBoard, led, resistor, servo,
 //                        potentiometer, oled, sensor, battery9v, multimeter, solderingIron, solderSpool
 //          mallit        printBoat, printedPart, cardboardModel, wireframePhone
+//          tuotteet      ouraRing (finish, size, spin, sensors)
 export const slides = [
   {
     kicker: 'Kicker · Event or venue',
@@ -139,6 +140,15 @@ export const slides = [
       { type: 'printBoat', at: [7.0, 0.4], rot: -24 },
       { type: 'cardboardModel', at: [15.8, -1.0], rot: -14 },
       { type: 'wireframePhone', at: [26.2, -3.2], rot: -12, scale: 0.85 },
+    ],
+  },
+  {
+    kicker: 'Section label · Product',
+    title: 'Product\nshowcase',
+    ingress: 'Lead paragraph placeholder for a hero product shot.',
+    ingressWidth: 15,
+    props: [
+      { type: 'ouraRing', at: [24.2, -2.0], finish: 'deep-rose', size: 3.2, theme: 0.35 },
     ],
   },
 ];

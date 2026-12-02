@@ -10,6 +10,11 @@
 - Teksti on kolmiulotteista, mutta lepoasennossa aina kohtisuorassa katsojaan nähden, joten se
   näyttää litteältä ja pysyy helposti luettavana.
 - Slaidin vaihto on alustan neljänneskierros.
+- Renderöinti: three.js:n `WebGPURenderer` (WebGPU, kun selain tukee sitä; muuten automaattisesti
+  WebGL 2). `?webgl` pakottaa WebGL 2:n. Shaderit on kirjoitettu TSL:llä.
+- Oura Ring 5 (`ouraRing`) tulee sellaisenaan Oura-projektista (`laippari/Oura`, commit 42f59bf):
+  malli, materiaalit ja Ouran rekonstruoitu tuotestudio ovat kansiossa `src/oura/`, ja
+  `src/props-oura.js` kokoaa sormuksen esityksen mittakaavaan.
 - Rekvisiittana on piirustusvälineitä, muotoilijan työkaluja, elektroniikkaa ja malleja; kaikki
   tyypit on lueteltu tiedoston `src/slides.js` alussa.
 

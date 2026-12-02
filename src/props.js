@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { layoutText, flatMesh } from './text.js';
 import { createToolProps } from './props-tools.js';
 import { createPartProps } from './props-parts.js';
+import { createOuraProps } from './props-oura.js';
 
 export const propColors = {
   pencil: 0xf08a24,
@@ -28,7 +29,7 @@ export const propColors = {
   silk: 0xe9efe9,
 };
 
-export function createProps({ font }) {
+export function createProps({ font, renderer }) {
   const matte = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...o });
   // Metalli on tarkoituksella lähes matta: ei heijastuksia, jotka muuttuisivat alustan pyöriessä.
   const metal = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0.1, ...o });
@@ -510,5 +511,6 @@ export function createProps({ font }) {
     pencil, sharpener, ruler, shaving, devboard, breadboard, led, resistor, wire, circuit,
     ...createToolProps(kit),
     ...createPartProps(kit),
+    ...createOuraProps({ renderer }),
   };
 }

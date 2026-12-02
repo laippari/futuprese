@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { color, positionWorld, exp, dot, mix, float } from 'three/tsl';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import logoSvg from './assets/futurice-logo.svg?raw';
 import { colors, studio, fonts, layout } from './theme.js';
@@ -9,8 +10,13 @@ import { slides } from './slides.js';
 
 const { degToRad, lerp, clamp, smoothstep } = THREE.MathUtils;
 const canvas = document.getElementById('stage');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+// WebGPU, kun selain tukee sitä; muuten three.js vaihtaa automaattisesti WebGL 2:een.
+// ?webgl pakottaa WebGL 2:n vertailua varten.
+const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, forceWebGL: new URLSearchParams(location.search).has('webgl') });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+// Neutral-sävykartoitus (Khronos PBR Neutral) jättää tummat ja keskisävyt ennalleen ja
+// pehmentää vain kirkkaimmat kohdat. Oura-sormuksen materiaalit on kalibroitu sille.
+renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 
@@ -66,22 +72,10 @@ key.shadow.intensity = 0;
 scene.add(key, key.target);
 
 // ── Studion lattia ja alusta ────────────────────────────────────────────
-const floorMat = new THREE.MeshStandardMaterial({ color: studio.floor, roughness: 1 });
-floorMat.onBeforeCompile = (shader) => {
-  shader.uniforms.uRadius = { value: studio.radius };
-  shader.uniforms.uFalloff = { value: studio.falloff };
-  shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nvarying vec2 vFloor;')
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFloor = (modelMatrix * vec4(position, 1.0)).xz;');
-  shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nvarying vec2 vFloor;\nuniform float uRadius;\nuniform float uFalloff;')
-    .replace(
-      '#include <color_fragment>',
-      `#include <color_fragment>
-      float pool = exp(-dot(vFloor, vFloor) / (uRadius * uRadius));
-      diffuseColor.rgb *= mix(uFalloff, 1.0, pool);`
-    );
-};
+// Valokeila: lattia hiipuu alustan ympäriltä taustan sävyyn.
+const floorMat = new THREE.MeshStandardNodeMaterial({ roughness: 1, metalness: 0 });
+const pool = exp(dot(positionWorld.xz, positionWorld.xz).negate().div(studio.radius * studio.radius));
+floorMat.colorNode = color(studio.floor).mul(mix(float(studio.falloff), float(1), pool));
 const table = new THREE.Mesh(new THREE.PlaneGeometry(8000, 8000), floorMat);
 table.rotation.x = -Math.PI / 2;
 table.position.y = -matThickness;
@@ -232,7 +226,7 @@ async function build() {
     [fonts.heading, fonts.body, fonts.bodyMedium, fonts.bodySemi].map(loadFont)
   );
   const mPrint = std(new THREE.Color(colors.mat).lerp(new THREE.Color(colors.matLine), 0.6));
-  const props = createProps({ font: fMedium });
+  const props = createProps({ font: fMedium, renderer });
 
   // Alustan omat merkinnät: asteikon numerot joka reunalla (luettavissa keskeltä päin)
   const print = (parent, font, text, size, x, z, opts) => {
@@ -348,7 +342,8 @@ window.addEventListener('resize', () => {
 });
 pose = { ...info[0].pose };
 applyPose(pose);
-build().then(() => {
+renderer.init().then(build).then(() => {
+  document.documentElement.dataset.backend = renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL 2';
   requestAnimationFrame(frame);
   const hint = document.getElementById('hint');
   if (hint) setTimeout(() => hint.classList.add('gone'), 7000);
