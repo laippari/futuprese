@@ -56,6 +56,25 @@ const deck = [
     ],
   },
   {
+    kicker: 'Experience examples',
+    align: 'center',
+    title: 'Experience\nexamples',
+    ingress: 'Explorative work built with heavy utilization of Claude Opus 5.5 and Fable 5.2 models.',
+    ingressWidth: 19,
+  },
+  {
+    kicker: 'Example 01 · Hiidenranta',
+    image: { src: hiidenranta, box: [4.42, 3.2, 27.58, 16.0] },
+  },
+  {
+    kicker: 'Example 02 · Oura Ring 5',
+    interactive: true,
+    hint: 'Drag or scroll to rotate · pinch to zoom · double-click to reset',
+    props: [
+      { type: 'ouraRing', at: [16, -2.0], finish: 'deep-rose', size: 4.4, float: 6.6, theme: 0.35 },
+    ],
+  },
+  {
     kicker: 'Today',
     title: 'A hands-on\nclient case',
     ingress: 'How I work in a real client project, from the first prototype to documented features.',
@@ -98,25 +117,6 @@ const deck = [
     title: 'Opus 5.5 +\na design system',
     ingress: 'A capable model working inside a high-quality design system made this reliable for the first time.',
     ingressWidth: 20,
-  },
-  {
-    kicker: 'Experience examples',
-    align: 'center',
-    title: 'Experience\nexamples',
-    ingress: 'Explorative work built with heavy utilization of Claude Opus 5.5 and Fable 5.2 models.',
-    ingressWidth: 19,
-  },
-  {
-    kicker: 'Example 01 · Hiidenranta',
-    image: { src: hiidenranta, box: [4.42, 3.2, 27.58, 16.0] },
-  },
-  {
-    kicker: 'Example 02 · Oura Ring 5',
-    interactive: true,
-    hint: 'Drag or scroll to rotate · pinch to zoom · double-click to reset',
-    props: [
-      { type: 'ouraRing', at: [16, -2.0], finish: 'deep-rose', size: 4.4, float: 6.6, theme: 0.35 },
-    ],
   },
 ];
 
